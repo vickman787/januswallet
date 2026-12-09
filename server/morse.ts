@@ -1,1 +1,194 @@
-Ly8gV2FscnVzIHJlY2VpcHRzIHRocm91Z2ggTW9yc2Ug4oCUIHNlcnZlci1zaWRlIG9ubHksIEFyYyBUZXN0bmV0IHNjb3BlLgovLwovLyBUaGUgU3VpIHByaXZhdGUga2V5IG5ldmVyIHJlYWNoZXMgdGhlIGJyb3dzZXIuIEl0IGxpdmVzIGluIHNlcnZlci1vbmx5Ci8vIGVudmlyb25tZW50IHZhcmlhYmxlcyAoVmVyY2VsIFByb2R1Y3Rpb24sIG9yIGlnbm9yZWQgLmVudi5zZXJ2ZXIgbG9jYWxseSkKLy8gYW5kIGlzIHVzZWQgaGVyZSwgb24gdGhlIHNlcnZlciwgdGhyb3VnaCB0aGUgTW9yc2UgVHlwZVNjcmlwdCBTREsuCi8vCi8vIFZlcmlmaWVkIGFnYWluc3QgQGFyY2FkaWFzeXN0ZW1zL21vcnNlLXNkayAwLjExLjA6Ci8vICAgYWRkRW50cnlGcm9tQnl0ZXMgcmV0dXJucyB7IGRpZ2VzdCwgZ2FzVXNlZE1pc3QsIGVudHJ5SWQsIHJldmlzaW9uSWQsCi8vICAgYmxvYk9iamVjdElkLCBibG9iSWQgfS4gVGhlIGVudHJ5SWQgY29tZXMgZnJvbSBhIHByZS1mbGlnaHQgc2ltdWxhdGlvbjsKLy8gICB3aXRoIGEgc2luZ2xlIHNlcnZlciBwdWJsaXNoZXIgaXQgaXMgcmVsaWFibGUgaW4gcHJhY3RpY2UsIGFuZCB3ZQovLyAgIGNvbmZpcm0gaXQgYnkgcmVhZGluZyB0aGUgZW50cnkgYmFjayB3aXRoIFJwY1B1YmxpY2F0aW9uUmVhZGVyIGJlZm9yZQovLyAgIHJldHVybmluZyBzdWNjZXNzLgovLyBEb2NzOiBodHRwczovL2RvY3MubW9yc2VjbXMueHl6L3F1aWNrLXN0YXJ0LXNkay5odG1sCgpleHBvcnQgY29uc3QgV0FMUlVTX1RFU1RORVRfQUdHUkVHQVRPUiA9ICdodHRwczovL2FnZ3JlZ2F0b3Iud2FscnVzLXRlc3RuZXQud2FscnVzLnNwYWNlJwpleHBvcnQgY29uc3QgTU9SU0VfTkVUV09SSyA9ICd0ZXN0bmV0JyBhcyBjb25zdApleHBvcnQgY29uc3QgTU9SU0VfQ09MTEVDVElPTl9ERUZBVUxUID0gJ3JlY2VpcHRzJwovKioKICogTXlzdGVuJ3MgcHVibGljIFdhbHJ1cyB0ZXN0bmV0IHB1Ymxpc2hlci4gTW9yc2Ugc2hpcHMgbm8gY2Fub25pY2FsCiAqIHRlc3RuZXQgcHVibGlzaGVyIChjb25zdW1lcnMgd2lyZSB0aGVpciBvd24pOyB0aGlzIG9uZSBhbnN3ZXJzIGZyb20KICogZW52aXJvbm1lbnRzIHdoZXJlIHRoZSBkaXJlY3Qgc3RvcmFnZS1ub2RlIGZhbm91dCBmYWlscywgZS5nLiB0aGlzCiAqIHNhbmRib3gsIHdoZXJlIERlZmF1bHRXYWxydXNXcml0ZUFkYXB0ZXIgZmFpbHMgdHdpY2Ugd2l0aAogKiAiVG9vIG1hbnkgZmFpbHVyZXMgd2hpbGUgd3JpdGluZyBibG9iIHRvIG5vZGVzIiB3aGlsZSB0aGUgcHVibGlzaGVyCiAqIFBVVCByZXR1cm5zIDIwMC4gT3ZlcnJpZGUgd2l0aCBNT1JTRV9QVUJMSVNIRVJfVVJMLgogKi8KZXhwb3J0IGNvbnN0IE1PUlNFX1RFU1RORVRfUFVCTElTSEVSX1VSTCA9ICdodHRwczovL3B1Ymxpc2hlci53YWxydXMtdGVzdG5ldC53YWxydXMuc3BhY2UnCgpleHBvcnQgZnVuY3Rpb24gd2FscnVzVXJsRm9yKGJsb2JJZDogc3RyaW5nKTogc3RyaW5nIHsKICByZXR1cm4gV0FMUlVTX1RFU1RORVRfQUdHUkVHQVRPUiArICcvdjEvYmxvYnMvJyArIGJsb2JJZAp9CgpleHBvcnQgdHlwZSBNb3JzZVB1Ymxpc2hSZXN1bHQgPSB7CiAgcHVibGljYXRpb25JZDogc3RyaW5nCiAgY29sbGVjdGlvbk5hbWU6IHN0cmluZwogIGVudHJ5SWQ6IG51bWJlcgogIGVudHJ5TmFtZTogc3RyaW5nCiAgYmxvYklkOiBzdHJpbmcKICBibG9iT2JqZWN0SWQ6IHN0cmluZwogIHdhbHJ1c1VybDogc3RyaW5nCiAgLyoqIFN1aSBkaWdlc3Qgb2YgdGhlIGNvbWJpbmVkIGNlcnRpZnlfYmxvYiArIGFkZF9lbnRyeSB0cmFuc2FjdGlvbi4gKi8KICBzdWlUeDogc3RyaW5nCn0KCmV4cG9ydCB0eXBlIE1vcnNlRW52ID0gewogIHByaXZhdGVLZXk6IHN0cmluZwogIHB1YmxpY2F0aW9uSWQ6IHN0cmluZwogIHB1Ymxpc2hlckNhcElkOiBzdHJpbmcKICBjb2xsZWN0aW9uTmFtZTogc3RyaW5nCiAgZXBvY2hzOiBudW1iZXIKICBwdWJsaXNoZXJVcmw6IHN0cmluZwp9CgpleHBvcnQgZnVuY3Rpb24gcmVhZE1vcnNlRW52KGVudjogTm9kZUpTLlByb2Nlc3NFbnYgPSBwcm9jZXNzLmVudik6IE1vcnNlRW52IHwgbnVsbCB7CiAgY29uc3QgcHJpdmF0ZUtleSA9IGVudi5NT1JTRV9QUklWQVRFX0tFWT8udHJpbSgpCiAgY29uc3QgcHVibGljYXRpb25JZCA9IGVudi5NT1JTRV9QVUJMSUNBVElPTl9JRD8udHJpbSgpCiAgY29uc3QgcHVibGlzaGVyQ2FwSWQgPSBlbnYuTU9SU0VfUFVCTElTSEVSX0NBUF9JRD8udHJpbSgpCiAgaWYgKCFwcml2YXRlS2V5IHx8ICFwdWJsaWNhdGlvbklkIHx8ICFwdWJsaXNoZXJDYXBJZCkgcmV0dXJuIG51bGwKICBpZiAoIXByaXZhdGVLZXkuc3RhcnRzV2l0aCgnc3VpcHJpdmtleTEnKSkgewogICAgdGhyb3cgbmV3IEVycm9yKCdNT1JTRV9QUklWQVRFX0tFWSBtdXN0IGJlIGEgc3VpcHJpdmtleTEuLi4gQmVjaDMyIHN0cmluZy4nKQogIH0KICBjb25zdCBlcG9jaHNSYXcgPSBlbnYuTU9SU0VfV0FMUlVTX0VQT0NIUz8udHJpbSgpCiAgY29uc3QgZXBvY2hzID0gZXBvY2hzUmF3ID8gTnVtYmVyKGVwb2Noc1JhdykgOiAzCiAgaWYgKCFOdW1iZXIuaXNTYWZlSW50ZWdlcihlcG9jaHMpIHx8IGVwb2NocyA8IDEgfHwgZXBvY2hzID4gNTMpIHsKICAgIHRocm93IG5ldyBFcnJvcignTU9SU0VfV0FMUlVTX0VQT0NIUyBtdXN0IGJlIGEgd2hvbGUgbnVtYmVyIGJldHdlZW4gMSBhbmQgNTMuJykKICB9CiAgcmV0dXJuIHsKICAgIHByaXZhdGVLZXksCiAgICBwdWJsaWNhdGlvbklkLAogICAgcHVibGlzaGVyQ2FwSWQsCiAgICBjb2xsZWN0aW9uTmFtZTogZW52Lk1PUlNFX0NPTExFQ1RJT05fTkFNRT8udHJpbSgpIHx8IE1PUlNFX0NPTExFQ1RJT05fREVGQVVMVCwKICAgIGVwb2NocywKICAgIHB1Ymxpc2hlclVybDogZW52Lk1PUlNFX1BVQkxJU0hFUl9VUkw/LnRyaW0oKSB8fCBNT1JTRV9URVNUTkVUX1BVQkxJU0hFUl9VUkwsCiAgfQp9CgpleHBvcnQgaW50ZXJmYWNlIE1vcnNlUHVibGlzaGVyIHsKICBlbnY6IE1vcnNlRW52CiAgcHVibGlzaChlbnRyeU5hbWU6IHN0cmluZywgYnl0ZXM6IFVpbnQ4QXJyYXkpOiBQcm9taXNlPE1vcnNlUHVibGlzaFJlc3VsdD4KICByZWFkKGVudHJ5SWQ6IG51bWJlcik6IFByb21pc2U8VWludDhBcnJheT4KfQoKLyoqCiAqIEJ1aWxkIGEgc2VydmVyLXNpZGUgTW9yc2UgcHVibGlzaGVyLiBSZXR1cm5zIG51bGwgd2hlbiBNb3JzZSBpcyBub3QKICogY29uZmlndXJlZCwgc28gdGhlIEpBTlVTIEFQSSBzdGlsbCBzdGFydHMgYW5kIG90aGVyIHJvdXRlcyBzdGlsbCB3b3JrOwogKiB0aGUgcmVjZWlwdHMgcm91dGUgdGhlbiBhbnN3ZXJzIDUwMyB3aXRoIGEgY2xlYXIgc2V0dXAgbWVzc2FnZS4KICogVGhyb3dzIG9ubHkgd2hlbiB0aGUga2V5IGlzIHByZXNlbnQgYnV0IG1hbGZvcm1lZC4KICoKICogRHluYW1pYyBpbXBvcnRzIGtlZXAgdGhlIE1vcnNlIFNESyAoYW5kIGl0cyBTdWkvV2FscnVzIHBlZXJzKSBvdXQgb2YgdGhlCiAqIHNlcnZlciBidW5kbGUgdW50aWwgYSByZWNlaXB0IGlzIGFjdHVhbGx5IHB1Ymxpc2hlZC4KICovCmV4cG9ydCBhc3luYyBmdW5jdGlvbiBjcmVhdGVNb3JzZVB1Ymxpc2hlcihlbnY6IE1vcnNlRW52IHwgbnVsbCk6IFByb21pc2U8TW9yc2VQdWJsaXNoZXIgfCBudWxsPiB7CiAgaWYgKCFlbnYpIHJldHVybiBudWxsCiAgLy8gQ29weSBpbnRvIGEgbG9jYWwgY29uc3Q6IG5hcnJvd2luZyBvZiB0aGUgcGFyYW1ldGVyIGRvZXMgbm90IHN1cnZpdmUKICAvLyB0aGUgYXdhaXRzIGJlbG93LCBhbmQgdGhlIGNsb3N1cmVzIG5lZWQgYSBub24tbnVsbCBjb25maWcuCiAgY29uc3QgY2ZnOiBNb3JzZUVudiA9IGVudgogIGNvbnN0IHNkayA9IGF3YWl0IGltcG9ydCgnQGFyY2FkaWFzeXN0ZW1zL21vcnNlLXNkaycpCiAgY29uc3QgeyBTdWlHcnBjQ2xpZW50IH0gPSBhd2FpdCBpbXBvcnQoJ0BteXN0ZW4vc3VpL2dycGMnKQogIGNvbnN0IHsgRWQyNTUxOUtleXBhaXIgfSA9IGF3YWl0IGltcG9ydCgnQG15c3Rlbi9zdWkva2V5cGFpcnMvZWQyNTUxOScpCiAgY29uc3QgcHVibGljYXRpb25JZCA9IHNkay50b1B1YmxpY2F0aW9uSWQoY2ZnLnB1YmxpY2F0aW9uSWQpCiAgY29uc3QgcHVibGlzaGVyQ2FwSWQgPSBzZGsudG9QdWJsaXNoZXJDYXBJZChjZmcucHVibGlzaGVyQ2FwSWQpCgogIGNvbnN0IGNvbmZpZyA9IHNkay5tb3JzZUNvbmZpZyh7IG5ldHdvcms6IE1PUlNFX05FVFdPUksgfSkKICBjb25zdCBjbGllbnQgPSBuZXcgU3VpR3JwY0NsaWVudCh7IG5ldHdvcms6IE1PUlNFX05FVFdPUkssIGJhc2VVcmw6IGNvbmZpZy5ycGNVcmwgfSkKICBjb25zdCBrZXlwYWlyID0gRWQyNTUxOUtleXBhaXIuZnJvbVNlY3JldEtleShjZmcucHJpdmF0ZUtleSkKICBjb25zdCBhZGFwdGVyID0gc2RrLktleXBhaXJBZGFwdGVyLmZyb21TZWNyZXRLZXkoY2ZnLnByaXZhdGVLZXksIGNsaWVudCkKICBjb25zdCByZWFkZXIgPSBzZGsuUnBjUHVibGljYXRpb25SZWFkZXIuZnJvbU1vcnNlQ29uZmlnKGNvbmZpZywgY2xpZW50KQogIGNvbnN0IHdhbHJ1c1dyaXRlciA9IHNkay5EZWZhdWx0V2FscnVzV3JpdGVBZGFwdGVyLmZyb21Db25maWcoCiAgICB7IG5ldHdvcms6IE1PUlNFX05FVFdPUkssIHN1aUNsaWVudDogY2xpZW50IH0sCiAgICBrZXlwYWlyLAogICkKICBjb25zdCB3YWxydXNSZWFkZXIgPSBzZGsuSHR0cEFnZ3JlZ2F0b3JSZWFkQWRhcHRlci5mcm9tTW9yc2VDb25maWcoY29uZmlnLCBjbGllbnQpCgogIGFzeW5jIGZ1bmN0aW9uIHB1Ymxpc2goZW50cnlOYW1lOiBzdHJpbmcsIGJ5dGVzOiBVaW50OEFycmF5KTogUHJvbWlzZTxNb3JzZVB1Ymxpc2hSZXN1bHQ+IHsKICAgIC8vIFByaW1hcnkgcGF0aDogZGlyZWN0IHN0b3JhZ2Utbm9kZSBmYW5vdXQsIG9uZSBjb21iaW5lZCB0cmFuc2FjdGlvbi4KICAgIC8vIEZhbGxiYWNrOiBwdWJsaWMgcHVibGlzaGVyIHVwbG9hZCArIGFkZEVudHJ5LiBUaGUgZGlyZWN0IHBhdGggZmFpbHMKICAgIC8vIGluIGVudmlyb25tZW50cyB0aGF0IGJsb2NrIHRoZSBub2RlIGZhbm91dCAodGhpcyBzYW5kYm94OiB0d28KICAgIC8vIGNvbnNlY3V0aXZlICJUb28gbWFueSBmYWlsdXJlcyB3aGlsZSB3cml0aW5nIGJsb2IgdG8gbm9kZXMiLCB3aGlsZQogICAgLy8gdGhlIHB1Ymxpc2hlciBQVVQgYW5zd2VycyAyMDApLiBUaGUgZmFsbGJhY2sgcHVibGlzaGVzIHRoZSBzYW1lCiAgICAvLyBieXRlcyB0byB0aGUgc2FtZSBwdWJsaWNhdGlvbi9jb2xsZWN0aW9uOyBvbmx5IHRoZSB1cGxvYWQgcm91dGUKICAgIC8vIGRpZmZlcnMuIElmIHRoZSBkaXJlY3QgcGF0aCBmYWlsZWQgYWZ0ZXIgY2VydGlmeWluZyB0aGUgYmxvYiwgdGhhdAogICAgLy8gYmxvYiBpcyBvcnBoYW5lZCAobm8gZW50cnkgcmVmZXJlbmNlcyBpdCk7IHRoZSBmYWxsYmFjayBibG9iIGlzIHRoZQogICAgLy8gb25lIHJlY29yZGVkLgogICAgbGV0IGVudHJ5OiB7IGVudHJ5SWQ6IG51bWJlcjsgYmxvYklkOiBzdHJpbmc7IGJsb2JPYmplY3RJZDogc3RyaW5nOyBkaWdlc3Q6IHN0cmluZyB9CiAgICB0cnkgewogICAgICBjb25zdCBkaXJlY3QgPSBhd2FpdCBzZGsuYWRkRW50cnlGcm9tQnl0ZXMoYWRhcHRlciwgY29uZmlnLCB7CiAgICAgICAgd2FscnVzOiB3YWxydXNXcml0ZXIsCiAgICAgICAgcHVibGljYXRpb25JZCwKICAgICAgICBwdWJsaXNoZXJDYXBJZCwKICAgICAgICBjb2xsZWN0aW9uTmFtZTogY2ZnLmNvbGxlY3Rpb25OYW1lLAogICAgICAgIG5hbWU6IGVudHJ5TmFtZSwKICAgICAgICBieXRlcywKICAgICAgICBjb250ZW50VHlwZTogJ2FwcGxpY2F0aW9uL2pzb24nLAogICAgICAgIHVwbG9hZDogeyBlcG9jaHM6IGNmZy5lcG9jaHMsIGRlbGV0YWJsZTogdHJ1ZSB9LAogICAgICB9KQogICAgICBlbnRyeSA9IHsgZW50cnlJZDogZGlyZWN0LmVudHJ5SWQsIGJsb2JJZDogZGlyZWN0LmJsb2JJZCwgYmxvYk9iamVjdElkOiBkaXJlY3QuYmxvYk9iamVjdElkLCBkaWdlc3Q6IGRpcmVjdC5kaWdlc3QgfQogICAgfSBjYXRjaCAoZGlyZWN0RXJyb3IpIHsKICAgICAgbGV0IHVwbG9hZDogeyBibG9iSWQ6IHN0cmluZzsgYmxvYk9iamVjdElkOiBzdHJpbmcgfQogICAgICBsZXQgYWRkZWQ6IHsgZW50cnlJZDogbnVtYmVyOyBkaWdlc3Q6IHN0cmluZyB9CiAgICAgIHRyeSB7CiAgICAgICAgY29uc3QgcHVibGlzaGVyV3JpdGVyID0gc2RrLkh0dHBQdWJsaXNoZXJXcml0ZUFkYXB0ZXIuZnJvbUNvbmZpZyh7CiAgICAgICAgICBwdWJsaXNoZXJVcmw6IGNmZy5wdWJsaXNoZXJVcmwsCiAgICAgICAgICBvd25lckFkZHJlc3M6IHNkay50b1N1aUFkZHJlc3Moa2V5cGFpci5nZXRQdWJsaWNLZXkoKS50b1N1aUFkZHJlc3MoKSksCiAgICAgICAgfSkKICAgICAgICB1cGxvYWQgPSBhd2FpdCBwdWJsaXNoZXJXcml0ZXIudXBsb2FkQmxvYihieXRlcywgeyBlcG9jaHM6IGNmZy5lcG9jaHMsIGRlbGV0YWJsZTogdHJ1ZSB9KQogICAgICAgIGFkZGVkID0gYXdhaXQgc2RrLmFkZEVudHJ5KGFkYXB0ZXIsIGNvbmZpZywgewogICAgICAgICAgcHVibGljYXRpb25JZCwKICAgICAgICAgIHB1Ymxpc2hlckNhcElkLAogICAgICAgICAgY29sbGVjdGlvbk5hbWU6IGNmZy5jb2xsZWN0aW9uTmFtZSwKICAgICAgICAgIG5hbWU6IGVudHJ5TmFtZSwKICAgICAgICAgIGJsb2JPYmplY3RJZDogc2RrLnRvQmxvYk9iamVjdElkKHVwbG9hZC5ibG9iT2JqZWN0SWQpLAogICAgICAgICAgY29udGVudFR5cGU6ICdhcHBsaWNhdGlvbi9qc29uJywKICAgICAgICB9KQogICAgICB9IGNhdGNoIChmYWxsYmFja0Vycm9yKSB7CiAgICAgICAgdGhyb3cgbmV3IEVycm9yKAogICAgICAgICAgYE1vcnNlIHB1Ymxpc2ggZmFpbGVkIG9uIGJvdGggcGF0aHMuIERpcmVjdDogJHtkaXJlY3RFcnJvciBpbnN0YW5jZW9mIEVycm9yID8gZGlyZWN0RXJyb3IubWVzc2FnZSA6IGRpcmVjdEVycm9yfS4gUHVibGlzaGVyIGZhbGxiYWNrOiAke2ZhbGxiYWNrRXJyb3IgaW5zdGFuY2VvZiBFcnJvciA/IGZhbGxiYWNrRXJyb3IubWVzc2FnZSA6IGZhbGxiYWNrRXJyb3J9YCwKICAgICAgICApCiAgICAgIH0KICAgICAgZW50cnkgPSB7IGVudHJ5SWQ6IGFkZGVkLmVudHJ5SWQsIGJsb2JJZDogdXBsb2FkLmJsb2JJZCwgYmxvYk9iamVjdElkOiB1cGxvYWQuYmxvYk9iamVjdElkLCBkaWdlc3Q6IGFkZGVkLmRpZ2VzdCB9CiAgICB9CiAgICAvLyBDb25maXJtIHRoZSBlbnRyeSB0aGUgc2ltdWxhdGlvbiBwcm9taXNlZCBpcyB0aGUgZW50cnkgb24gY2hhaW4sIGFuZAogICAgLy8gdGhhdCBXYWxydXMgc2VydmVzIGJhY2sgZXhhY3RseSB0aGUgYnl0ZXMgd2UgcHVibGlzaGVkLiBBIG1pc21hdGNoCiAgICAvLyBoZXJlIG1lYW5zIHRoZSByZWNlaXB0IG11c3Qgbm90IGJlIHJlY29yZGVkIGFzIHB1Ymxpc2hlZC4KICAgIGNvbnN0IGZldGNoZWQgPSBhd2FpdCByZWFkZXIuZ2V0RW50cnkocHVibGljYXRpb25JZCwgY2ZnLmNvbGxlY3Rpb25OYW1lLCBlbnRyeS5lbnRyeUlkKQogICAgaWYgKGZldGNoZWQubmFtZSAhPT0gZW50cnlOYW1lKSB7CiAgICAgIHRocm93IG5ldyBFcnJvcignTW9yc2UgZW50cnkgcmVhZC1iYWNrIGRpZCBub3QgbWF0Y2ggdGhlIHB1Ymxpc2hlZCByZWNlaXB0IG5hbWUuJykKICAgIH0KICAgIGNvbnN0IHJldmlzaW9uID0gZmV0Y2hlZC5yZXZpc2lvbnNbMF0KICAgIGlmICghcmV2aXNpb24pIHRocm93IG5ldyBFcnJvcignTW9yc2UgZW50cnkgaGFzIG5vIHJldmlzaW9uIHRvIHJlYWQgYmFjay4nKQogICAgY29uc3Qgcm91bmRUcmlwcGVkID0gYXdhaXQgd2FscnVzUmVhZGVyLnJlYWRCbG9iUmVmKHJldmlzaW9uLmJsb2JSZWYpCiAgICBpZiAocm91bmRUcmlwcGVkLmxlbmd0aCAhPT0gYnl0ZXMubGVuZ3RoIHx8CiAgICAgICFyb3VuZFRyaXBwZWQuZXZlcnkoKHZhbHVlLCBpbmRleCkgPT4gdmFsdWUgPT09IGJ5dGVzW2luZGV4XSkpIHsKICAgICAgdGhyb3cgbmV3IEVycm9yKCdXYWxydXMgcmVhZC1iYWNrIGRpZCBub3QgbWF0Y2ggdGhlIHB1Ymxpc2hlZCByZWNlaXB0IGJ5dGVzLicpCiAgICB9CiAgICByZXR1cm4gewogICAgICBwdWJsaWNhdGlvbklkOiBjZmcucHVibGljYXRpb25JZCwKICAgICAgY29sbGVjdGlvbk5hbWU6IGNmZy5jb2xsZWN0aW9uTmFtZSwKICAgICAgZW50cnlJZDogZW50cnkuZW50cnlJZCwKICAgICAgZW50cnlOYW1lLAogICAgICBibG9iSWQ6IGVudHJ5LmJsb2JJZCwKICAgICAgYmxvYk9iamVjdElkOiBlbnRyeS5ibG9iT2JqZWN0SWQsCiAgICAgIHdhbHJ1c1VybDogd2FscnVzVXJsRm9yKGVudHJ5LmJsb2JJZCksCiAgICAgIHN1aVR4OiBlbnRyeS5kaWdlc3QsCiAgICB9CiAgfQoKICBhc3luYyBmdW5jdGlvbiByZWFkKGVudHJ5SWQ6IG51bWJlcik6IFByb21pc2U8VWludDhBcnJheT4gewogICAgY29uc3QgZmV0Y2hlZCA9IGF3YWl0IHJlYWRlci5nZXRFbnRyeShwdWJsaWNhdGlvbklkLCBjZmcuY29sbGVjdGlvbk5hbWUsIGVudHJ5SWQpCiAgICBjb25zdCByZXZpc2lvbiA9IGZldGNoZWQucmV2aXNpb25zWzBdCiAgICBpZiAoIXJldmlzaW9uKSB0aHJvdyBuZXcgRXJyb3IoJ01vcnNlIGVudHJ5IGhhcyBubyByZXZpc2lvbiB0byByZWFkLicpCiAgICByZXR1cm4gd2FscnVzUmVhZGVyLnJlYWRCbG9iUmVmKHJldmlzaW9uLmJsb2JSZWYpCiAgfQoKICByZXR1cm4geyBlbnY6IGNmZywgcHVibGlzaCwgcmVhZCB9Cn0K
+// Walrus receipts through Morse — server-side only, Arc Testnet scope.
+//
+// The Sui private key never reaches the browser. It lives in server-only
+// environment variables (Vercel Production, or ignored .env.server locally)
+// and is used here, on the server, through the Morse TypeScript SDK.
+//
+// Verified against @arcadiasystems/morse-sdk 0.11.0:
+//   addEntryFromBytes returns { digest, gasUsedMist, entryId, revisionId,
+//   blobObjectId, blobId }. The entryId comes from a pre-flight simulation;
+//   with a single server publisher it is reliable in practice, and we
+//   confirm it by reading the entry back with RpcPublicationReader before
+//   returning success.
+// Docs: https://docs.morsecms.xyz/quick-start-sdk.html
+
+export const WALRUS_TESTNET_AGGREGATOR = 'https://aggregator.walrus-testnet.walrus.space'
+export const MORSE_NETWORK = 'testnet' as const
+export const MORSE_COLLECTION_DEFAULT = 'receipts'
+/**
+ * Mysten's public Walrus testnet publisher. Morse ships no canonical
+ * testnet publisher (consumers wire their own); this one answers from
+ * environments where the direct storage-node fanout fails, e.g. this
+ * sandbox, where DefaultWalrusWriteAdapter fails twice with
+ * "Too many failures while writing blob to nodes" while the publisher
+ * PUT returns 200. Override with MORSE_PUBLISHER_URL.
+ */
+export const MORSE_TESTNET_PUBLISHER_URL = 'https://publisher.walrus-testnet.walrus.space'
+
+export function walrusUrlFor(blobId: string): string {
+  return WALRUS_TESTNET_AGGREGATOR + '/v1/blobs/' + blobId
+}
+
+export type MorsePublishResult = {
+  publicationId: string
+  collectionName: string
+  entryId: number
+  entryName: string
+  blobId: string
+  blobObjectId: string
+  walrusUrl: string
+  /** Sui digest of the combined certify_blob + add_entry transaction. */
+  suiTx: string
+}
+
+export type MorseEnv = {
+  privateKey: string
+  publicationId: string
+  publisherCapId: string
+  collectionName: string
+  epochs: number
+  publisherUrl: string
+}
+
+export function readMorseEnv(env: NodeJS.ProcessEnv = process.env): MorseEnv | null {
+  const privateKey = env.MORSE_PRIVATE_KEY?.trim()
+  const publicationId = env.MORSE_PUBLICATION_ID?.trim()
+  const publisherCapId = env.MORSE_PUBLISHER_CAP_ID?.trim()
+  if (!privateKey || !publicationId || !publisherCapId) return null
+  if (!privateKey.startsWith('suiprivkey1')) {
+    throw new Error('MORSE_PRIVATE_KEY must be a suiprivkey1... Bech32 string.')
+  }
+  const epochsRaw = env.MORSE_WALRUS_EPOCHS?.trim()
+  const epochs = epochsRaw ? Number(epochsRaw) : 3
+  if (!Number.isSafeInteger(epochs) || epochs < 1 || epochs > 53) {
+    throw new Error('MORSE_WALRUS_EPOCHS must be a whole number between 1 and 53.')
+  }
+  return {
+    privateKey,
+    publicationId,
+    publisherCapId,
+    collectionName: env.MORSE_COLLECTION_NAME?.trim() || MORSE_COLLECTION_DEFAULT,
+    epochs,
+    publisherUrl: env.MORSE_PUBLISHER_URL?.trim() || MORSE_TESTNET_PUBLISHER_URL,
+  }
+}
+
+export interface MorsePublisher {
+  env: MorseEnv
+  publish(entryName: string, bytes: Uint8Array): Promise<MorsePublishResult>
+  read(entryId: number): Promise<Uint8Array>
+}
+
+/**
+ * Build a server-side Morse publisher. Returns null when Morse is not
+ * configured, so the JANUS API still starts and other routes still work;
+ * the receipts route then answers 503 with a clear setup message.
+ * Throws only when the key is present but malformed.
+ *
+ * Dynamic imports keep the Morse SDK (and its Sui/Walrus peers) out of the
+ * server bundle until a receipt is actually published.
+ */
+export async function createMorsePublisher(env: MorseEnv | null): Promise<MorsePublisher | null> {
+  if (!env) return null
+  // Copy into a local const: narrowing of the parameter does not survive
+  // the awaits below, and the closures need a non-null config.
+  const cfg: MorseEnv = env
+  const sdk = await import('@arcadiasystems/morse-sdk')
+  const { SuiGrpcClient } = await import('@mysten/sui/grpc')
+  const { Ed25519Keypair } = await import('@mysten/sui/keypairs/ed25519')
+  const publicationId = sdk.toPublicationId(cfg.publicationId)
+  const publisherCapId = sdk.toPublisherCapId(cfg.publisherCapId)
+
+  const config = sdk.morseConfig({ network: MORSE_NETWORK })
+  const client = new SuiGrpcClient({ network: MORSE_NETWORK, baseUrl: config.rpcUrl })
+  const keypair = Ed25519Keypair.fromSecretKey(cfg.privateKey)
+  const adapter = sdk.KeypairAdapter.fromSecretKey(cfg.privateKey, client)
+  const reader = sdk.RpcPublicationReader.fromMorseConfig(config, client)
+  const walrusWriter = sdk.DefaultWalrusWriteAdapter.fromConfig(
+    { network: MORSE_NETWORK, suiClient: client },
+    keypair,
+  )
+  const walrusReader = sdk.HttpAggregatorReadAdapter.fromMorseConfig(config, client)
+
+  async function publish(entryName: string, bytes: Uint8Array): Promise<MorsePublishResult> {
+    // Primary path: direct storage-node fanout, one combined transaction.
+    // Fallback: public publisher upload + addEntry. The direct path fails
+    // in environments that block the node fanout (this sandbox: two
+    // consecutive "Too many failures while writing blob to nodes", while
+    // the publisher PUT answers 200). The fallback publishes the same
+    // bytes to the same publication/collection; only the upload route
+    // differs. If the direct path failed after certifying the blob, that
+    // blob is orphaned (no entry references it); the fallback blob is the
+    // one recorded.
+    let entry: { entryId: number; blobId: string; blobObjectId: string; digest: string }
+    try {
+      const direct = await sdk.addEntryFromBytes(adapter, config, {
+        walrus: walrusWriter,
+        publicationId,
+        publisherCapId,
+        collectionName: cfg.collectionName,
+        name: entryName,
+        bytes,
+        contentType: 'application/json',
+        upload: { epochs: cfg.epochs, deletable: true },
+      })
+      entry = { entryId: direct.entryId, blobId: direct.blobId, blobObjectId: direct.blobObjectId, digest: direct.digest }
+    } catch (directError) {
+      let upload: { blobId: string; blobObjectId: string }
+      let added: { entryId: number; digest: string }
+      try {
+        const publisherWriter = sdk.HttpPublisherWriteAdapter.fromConfig({
+          publisherUrl: cfg.publisherUrl,
+          ownerAddress: sdk.toSuiAddress(keypair.getPublicKey().toSuiAddress()),
+        })
+        upload = await publisherWriter.uploadBlob(bytes, { epochs: cfg.epochs, deletable: true })
+        added = await sdk.addEntry(adapter, config, {
+          publicationId,
+          publisherCapId,
+          collectionName: cfg.collectionName,
+          name: entryName,
+          blobObjectId: sdk.toBlobObjectId(upload.blobObjectId),
+          contentType: 'application/json',
+        })
+      } catch (fallbackError) {
+        throw new Error(
+          `Morse publish failed on both paths. Direct: ${directError instanceof Error ? directError.message : directError}. Publisher fallback: ${fallbackError instanceof Error ? fallbackError.message : fallbackError}`,
+        )
+      }
+      entry = { entryId: added.entryId, blobId: upload.blobId, blobObjectId: upload.blobObjectId, digest: added.digest }
+    }
+    // Confirm the entry the simulation promised is the entry on chain, and
+    // that Walrus serves back exactly the bytes we published. A mismatch
+    // here means the receipt must not be recorded as published.
+    const fetched = await reader.getEntry(publicationId, cfg.collectionName, entry.entryId)
+    if (fetched.name !== entryName) {
+      throw new Error('Morse entry read-back did not match the published receipt name.')
+    }
+    const revision = fetched.revisions[0]
+    if (!revision) throw new Error('Morse entry has no revision to read back.')
+    const roundTripped = await walrusReader.readBlobRef(revision.blobRef)
+    if (roundTripped.length !== bytes.length ||
+      !roundTripped.every((value, index) => value === bytes[index])) {
+      throw new Error('Walrus read-back did not match the published receipt bytes.')
+    }
+    return {
+      publicationId: cfg.publicationId,
+      collectionName: cfg.collectionName,
+      entryId: entry.entryId,
+      entryName,
+      blobId: entry.blobId,
+      blobObjectId: entry.blobObjectId,
+      walrusUrl: walrusUrlFor(entry.blobId),
+      suiTx: entry.digest,
+    }
+  }
+
+  async function read(entryId: number): Promise<Uint8Array> {
+    const fetched = await reader.getEntry(publicationId, cfg.collectionName, entryId)
+    const revision = fetched.revisions[0]
+    if (!revision) throw new Error('Morse entry has no revision to read.')
+    return walrusReader.readBlobRef(revision.blobRef)
+  }
+
+  return { env: cfg, publish, read }
+}
