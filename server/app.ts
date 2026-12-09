@@ -94,7 +94,8 @@ export function createJanusHandler() {
   if (Boolean(pushPublic) !== Boolean(pushPrivate)) throw new Error('Set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.')
 
   const client = createPublicClient({ chain: arc, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
-  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
+  // Arc Testnet's default viem RPC (https://rpc.testnet.arc.network) is dead; use the working RPC.
+  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http('https://rpc.testnet.arc.io', { timeout: 10000, retryCount: 1 }) })
 
   return createHandler({
     origin,
@@ -207,7 +208,8 @@ export async function createJanusApiHandler() {
   const store = createStore(database.origin, serverKey!)
   const products = createProductStore(database.origin, serverKey!)
   const verifyToken = createTokenVerifier(process.env.PRIVY_APP_ID!, process.env.PRIVY_VERIFICATION_KEY)
-  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
+  // Arc Testnet's default viem RPC (https://rpc.testnet.arc.network) is dead; use the working RPC.
+  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http('https://rpc.testnet.arc.io', { timeout: 10000, retryCount: 1 }) })
 
   let morse = null as Awaited<ReturnType<typeof createMorsePublisher>>
   try {
