@@ -63,5 +63,7 @@ export async function publishReceipt(
     contributor?: string
   },
 ): Promise<PublishReceiptResponse> {
-  return janusApi<PublishReceiptResponse>(auth, 'receipts', { method: 'POST', body })
+  // Morse/Walrus publishing takes well over the default 15s API timeout;
+  // wait up to 120s so a successful publish is not reported as a timeout.
+  return janusApi<PublishReceiptResponse>(auth, 'receipts', { method: 'POST', body, timeoutMs: 120_000 })
 }

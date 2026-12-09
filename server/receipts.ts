@@ -6,10 +6,12 @@
 //   2. An existing receipt for (purchaseId, event) is returned instead of
 //      publishing again. The (purchase_id, event) unique key in Supabase
 //      makes this idempotent even if two requests race.
-//   3. The Arc testnet transaction is verified on chain: the receipt must
-//      be successful and contain the matching JanusPurchase event, and the
-//      on-chain purchase state must agree. Nothing is published from
-//      client-supplied amounts; the server re-reads getPurchase itself.
+//   3. The event is verified on chain and the on-chain purchase state
+//      must agree. Most events are checked in the receipt of the
+//      client-supplied transaction; 'contributed' / 'funded' are checked
+//      against the Contributed logs for the purchase instead, because the
+//      client only keeps the last confirmed tx hash. Nothing is published
+//      from client-supplied amounts; the server re-reads getPurchase itself.
 //   4. The receipt JSON is published to Walrus through Morse and read back
 //      byte-for-byte before it is recorded.
 //   5. The record is saved in Supabase (walrus_receipts). The database is
@@ -59,6 +61,9 @@ export type VerifyReceiptEventInput = {
   organizer: string
   recipient: string
   contributor?: string
+  /** Creation tx hash of the purchase (from the app DB); bounds the
+   *  Contributed log query for 'contributed' / 'funded' events. */
+  creationTxHash?: string
 }
 
 export type WalrusReceipt = {
@@ -231,7 +236,7 @@ export type ReceiptService = {
   receipts: ReceiptStore
   morse: MorsePublisher | null
   readPurchase: (chainId: number, contract: string, purchaseId: string) => Promise<PurchaseChainState>
-  verifyReceiptEvent: (input: VerifyReceiptEventInput) => Promise<boolean>
+  verifyReceiptEvent: (input: VerifyReceiptEventInput) => Promise<{ verified: boolean; eventTxHash?: string }>
 }
 
 /** Publish a receipt, or return the existing one. Throws ApiError on any
@@ -281,11 +286,15 @@ export async function publishReceipt(
     organizer: state.organizer,
     recipient: state.recipient,
     contributor: input.contributor,
+    creationTxHash: purchase.creation_tx_hash,
   })
-  if (!verified) {
+  if (!verified.verified) {
     throw new ApiError(400, 'The transaction does not contain this confirmed purchase event on Arc Testnet.')
   }
-  const txHashes: Record<string, string> = { [input.event]: input.hash.toLowerCase() }
+  // For 'contributed' / 'funded' the recorded tx is the real contribution
+  // tx found in the chain logs, not the client-supplied (last) tx hash.
+  const eventTxHash = (verified.eventTxHash ?? input.hash).toLowerCase()
+  const txHashes: Record<string, string> = { [input.event]: eventTxHash }
   if (purchase.creation_tx_hash) txHashes.create = purchase.creation_tx_hash.toLowerCase()
   const receiptJson = buildReceipt({
     event: input.event,
