@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { RefreshCw, ShoppingBag } from 'lucide-react'
 import { useJanusAuth } from '../auth/AccountProvider'
 import { janusApi } from '../lib/api'
+import WalrusReceiptCard from './WalrusReceiptCard'
 
 type ActivityPurchase = {
   purchase: {
@@ -56,6 +57,9 @@ export default function PurchaseActivity() {
             onClick={() => { window.location.hash = 'purchase=' + item.purchase.chain_id + ':' + item.purchase.onchain_id }}>
             View purchase
           </button>
+          <div className="mt-4">
+            <WalrusReceiptCard purchaseId={item.purchase.onchain_id} chainId={item.purchase.chain_id} />
+          </div>
         </div>
       </div>
     </article>)}
