@@ -1,10 +1,21 @@
-import { createPublicClient, http, parseEventLogs, type Address, type Hash } from 'viem'
+import { createPublicClient, http, parseAbiItem, parseEventLogs, type Address, type Hash } from 'viem'
 import { arc, arcTestnet } from 'viem/chains'
 import { hasExpectedTransfer } from '../src/lib/payments.js'
 import { createTokenVerifier, createStore } from './core.js'
 import { createHandler } from './handler.js'
 import { createProductStore, purchaseInboxComplete, purchaseNoticeKind, type ProductPurchaseNoticeState } from './products.js'
 import { createPushService } from './push.js'
+import { createMorsePublisher, readMorseEnv } from './morse.js'
+import {
+  ARC_TESTNET_ID,
+  ARC_TESTNET_PURCHASE,
+  ARC_USDC,
+  createReceiptStore,
+  handleReceipts,
+  type PurchaseChainState,
+  type ReceiptService,
+  type VerifyReceiptEventInput,
+} from './receipts.js'
 
 const arcUsdc = '0x3600000000000000000000000000000000000000' as const
 const testnetPurchase = '0xbcae6c22c0c3c2509f920613a4900065bfe00442'
@@ -47,6 +58,22 @@ const purchaseCreatedAbi = [{
     { name: 'releaseDeadline', type: 'uint40', indexed: false },
   ],
 }] as const
+const releasedAbi = [{
+  type: 'event', name: 'Released',
+  inputs: [
+    { name: 'purchaseId', type: 'bytes32', indexed: true },
+    { name: 'recipient', type: 'address', indexed: true },
+    { name: 'amount', type: 'uint256', indexed: false },
+  ],
+}] as const
+const cancelledAbi = [{
+  type: 'event', name: 'Cancelled',
+  inputs: [{ name: 'purchaseId', type: 'bytes32', indexed: true }],
+}] as const
+const expiredAbi = [{
+  type: 'event', name: 'Expired',
+  inputs: [{ name: 'purchaseId', type: 'bytes32', indexed: true }],
+}] as const
 
 export function createJanusHandler() {
   const serverKey = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
@@ -67,7 +94,8 @@ export function createJanusHandler() {
   if (Boolean(pushPublic) !== Boolean(pushPrivate)) throw new Error('Set both VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY.')
 
   const client = createPublicClient({ chain: arc, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
-  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
+  // Arc Testnet's default viem RPC (https://rpc.testnet.arc.network) is dead; use the working RPC.
+  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http('https://rpc.testnet.arc.io', { timeout: 10000, retryCount: 1 }) })
 
   return createHandler({
     origin,
@@ -163,4 +191,134 @@ export function createJanusHandler() {
         Number(event.args.releaseDeadline) === input.releaseDeadline)
     },
   })
+}
+
+/**
+ * The JANUS API handler plus the Walrus receipts route (/api/receipts).
+ * The receipts route is testnet only and reuses the same Privy auth,
+ * Supabase store and on-chain verification as the purchase routes.
+ * Morse is optional at startup: when MORSE_* env is missing the receipts
+ * route answers 503 with a setup message instead of breaking the API.
+ */
+export async function createJanusApiHandler() {
+  const janus = createJanusHandler()
+  const serverKey = process.env.SUPABASE_SECRET_KEY?.trim() || process.env.SUPABASE_SERVICE_ROLE_KEY?.trim()
+  const origin = new URL(process.env.JANUS_ORIGIN!).origin
+  const database = new URL(process.env.SUPABASE_URL!)
+  const store = createStore(database.origin, serverKey!)
+  const products = createProductStore(database.origin, serverKey!)
+  const verifyToken = createTokenVerifier(process.env.PRIVY_APP_ID!, process.env.PRIVY_VERIFICATION_KEY)
+  // Arc Testnet's default viem RPC (https://rpc.testnet.arc.network) is dead; use the working RPC.
+  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http('https://rpc.testnet.arc.io', { timeout: 10000, retryCount: 1 }) })
+
+  let morse = null as Awaited<ReturnType<typeof createMorsePublisher>>
+  try {
+    morse = await createMorsePublisher(readMorseEnv())
+  } catch (error) {
+    console.error('Walrus receipts are disabled: ' + (error instanceof Error ? error.message : 'Morse is not configured.'))
+  }
+
+  async function readPurchase(chainId: number, contract: string, purchaseId: string): Promise<PurchaseChainState> {
+    if (chainId !== ARC_TESTNET_ID || contract.toLowerCase() !== ARC_TESTNET_PURCHASE) {
+      throw new Error('Walrus receipts are only available for Arc Testnet purchases.')
+    }
+    const current = await testnetClient.readContract({
+      address: contract as Address, abi: purchaseStateAbi, functionName: 'getPurchase', args: [purchaseId as Hash],
+    })
+    return {
+      organizer: current[0],
+      recipient: current[1],
+      usdcToken: current[2],
+      targetAmount: BigInt(current[3]),
+      totalContributed: BigInt(current[4]),
+      fundingDeadline: Number(current[5]),
+      releaseDeadline: Number(current[6]),
+      status: Number(current[7]),
+    }
+  }
+
+  async function verifyReceiptEvent(input: VerifyReceiptEventInput): Promise<{ verified: boolean; eventTxHash?: string }> {
+    if (input.chainId !== ARC_TESTNET_ID || input.contract.toLowerCase() !== ARC_TESTNET_PURCHASE) return { verified: false }
+    const state = await readPurchase(input.chainId, input.contract, input.purchaseId)
+    if (state.usdcToken.toLowerCase() !== ARC_USDC) return { verified: false }
+    // 'contributed' / 'funded' are verified from chain logs, not from the
+    // client-supplied transaction. The client only keeps the LAST confirmed
+    // tx hash, so after a release that hash is the release tx, which has no
+    // Contributed event. Querying the Contributed logs for this purchaseId
+    // (bounded below by the purchase creation block) finds the real
+    // contribution tx, and a funded purchase stays provable after release
+    // (status 1 Funded or 2 Released, with totalContributed >= target).
+    if (input.event === 'contributed' || input.event === 'funded') {
+      const contributor = input.contributor
+      if (!contributor) return { verified: false }
+      let fromBlock: bigint | undefined
+      if (input.creationTxHash && /^0x[0-9a-fA-F]{64}$/.test(input.creationTxHash)) {
+        try {
+          const creationReceipt = await testnetClient.getTransactionReceipt({ hash: input.creationTxHash as Hash })
+          if (creationReceipt.status === 'success') fromBlock = creationReceipt.blockNumber
+        } catch {
+          // Fall through to an unbounded log query.
+        }
+      }
+      const logs = await testnetClient.getLogs({
+        address: ARC_TESTNET_PURCHASE as Address,
+        event: parseAbiItem('event Contributed(bytes32 indexed purchaseId, address indexed contributor, uint256 amount, uint256 totalContributed)'),
+        args: { purchaseId: input.purchaseId as Hash, contributor: contributor as Address },
+        ...(fromBlock !== undefined ? { fromBlock } : {}),
+        toBlock: 'latest',
+      })
+      const matched = logs.find(log => log.address.toLowerCase() === ARC_TESTNET_PURCHASE)
+      if (!matched) return { verified: false }
+      if (input.event === 'contributed') return { verified: true, eventTxHash: matched.transactionHash }
+      const fullyFunded = state.totalContributed >= state.targetAmount
+      return {
+        verified: (state.status === 1 || state.status === 2) && fullyFunded,
+        eventTxHash: matched.transactionHash,
+      }
+    }
+    const receipt = await testnetClient.getTransactionReceipt({ hash: input.hash as Hash })
+    if (receipt.status !== 'success') return { verified: false }
+    if (input.event === 'created') {
+      const events = parseEventLogs({ abi: purchaseCreatedAbi, eventName: 'PurchaseCreated', logs: receipt.logs })
+      return { verified: events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+        event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase() &&
+        event.args.organizer?.toLowerCase() === input.organizer.toLowerCase() &&
+        event.args.recipient?.toLowerCase() === input.recipient.toLowerCase() &&
+        event.args.targetAmount === state.targetAmount &&
+        Number(event.args.fundingDeadline) === state.fundingDeadline &&
+        Number(event.args.releaseDeadline) === state.releaseDeadline) }
+    }
+    if (input.event === 'released') {
+      const events = parseEventLogs({ abi: releasedAbi, eventName: 'Released', logs: receipt.logs })
+      return { verified: state.status === 2 && events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+        event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase() &&
+        event.args.recipient?.toLowerCase() === input.recipient.toLowerCase()) }
+    }
+    if (input.event === 'cancelled') {
+      const events = parseEventLogs({ abi: cancelledAbi, eventName: 'Cancelled', logs: receipt.logs })
+      return { verified: state.status === 3 && events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+        event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase()) }
+    }
+    if (input.event === 'expired') {
+      const events = parseEventLogs({ abi: expiredAbi, eventName: 'Expired', logs: receipt.logs })
+      return { verified: state.status === 4 && events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+        event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase()) }
+    }
+    return { verified: false }
+  }
+
+  const service: ReceiptService = {
+    receipts: createReceiptStore(database.origin, serverKey!),
+    morse,
+    readPurchase,
+    verifyReceiptEvent,
+  }
+
+  return async (req: Parameters<typeof janus>[0], res: Parameters<typeof janus>[1]) => {
+    const path = new URL(req.url ?? '/', origin).pathname
+    if (path === '/api/receipts' || path.startsWith('/api/receipts/')) {
+      return handleReceipts({ origin, store, products, verifyToken, service }, req, res)
+    }
+    return janus(req, res)
+  }
 }

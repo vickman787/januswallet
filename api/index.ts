@@ -1,11 +1,11 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { timingSafeEqual } from 'node:crypto'
-import { createJanusHandler } from '../server/app.js'
+import { createJanusApiHandler } from '../server/app.js'
 import { runPurchaseDeadlineReminders } from '../server/reminders.js'
 import { runTransferAlerts } from '../server/transfer-alerts.js'
 import { restoreApiRequestUrl } from '../server/routing.js'
 
-const handler = createJanusHandler()
+const handler = await createJanusApiHandler()
 
 export default async function janusApi(req: IncomingMessage, res: ServerResponse) {
   req.url = restoreApiRequestUrl(req.url, 'https://januswallet.xyz')

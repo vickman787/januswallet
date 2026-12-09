@@ -1,7 +1,7 @@
 import { createServer } from 'node:http'
-import { createJanusHandler } from './app.js'
+import { createJanusApiHandler } from './app.js'
 
-const handler = createJanusHandler()
+const handler = await createJanusApiHandler()
 const server = createServer((req, res) => { void handler(req, res) })
 server.requestTimeout = 15000
 server.headersTimeout = 10000

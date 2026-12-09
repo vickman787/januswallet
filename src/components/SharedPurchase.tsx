@@ -8,6 +8,8 @@ import { parseUsdcInput } from '../lib/payments'
 import { resolveRecipientInput } from '../lib/recipients'
 import { useJanusAuth } from '../auth/AccountProvider'
 import { janusApi } from '../lib/api'
+import WalrusReceiptCard from './WalrusReceiptCard'
+import { publishReceipt, type ReceiptEvent } from '../lib/receipts'
 import { useWalletIdentity } from '../hooks/useWalletIdentity'
 import { mergeGroupParticipants, participantInputs, participantsForGroup, visibleJanusGroups, type JanusGroupsData } from '../lib/groups'
 import {
@@ -78,6 +80,8 @@ export default function SharedPurchase({ onClose, onOpenDocs, network = 'mainnet
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [hash, setHash] = useState<Hash>()
+  const [receiptBusy, setReceiptBusy] = useState(false)
+  const [receiptError, setReceiptError] = useState('')
   const [review, setReview] = useState<Action>()
   const [title, setTitle] = useState('')
   const [description, setDescription] = useState('')
@@ -196,6 +200,20 @@ export default function SharedPurchase({ onClose, onOpenDocs, network = 'mainnet
         ? 'Purchase confirmed on Arc, but invitations were not saved. Apply the purchase-invitations database migration, then use Check confirmation to retry.'
         : 'Confirmation is unavailable. Check this transaction before trying another action.')
     } finally { setBusy(false) }
+  }
+
+  async function publishWalrusReceipt(event: ReceiptEvent) {
+    if (!id || !contract || !hash || !address || receiptBusy) return
+    setReceiptBusy(true); setReceiptError('')
+    try {
+      await publishReceipt(auth, {
+        event, purchaseId: id, chainId: targetChainId, contract, hash, contributor: address,
+      })
+      await queries.invalidateQueries({ queryKey: ['janus-walrus-receipts', id] })
+      setNotice('Walrus receipt published for ' + event + '.')
+    } catch (cause) {
+      setReceiptError(cause instanceof Error ? cause.message : 'Could not publish the Walrus receipt.')
+    } finally { setReceiptBusy(false) }
   }
 
   async function submit(action: Action) {
@@ -348,6 +366,9 @@ export default function SharedPurchase({ onClose, onOpenDocs, network = 'mainnet
           <div><dt>Release deadline</dt><dd>{new Date(purchase.releaseDeadline * 1000).toLocaleString()}</dd></div>
           <div><dt>Your contribution</dt><dd>{formatUnits(contribution, 6)} USDC{claimed ? ' — refund claimed' : ''}</dd></div>
         </dl>
+        <WalrusReceiptCard purchaseId={id} chainId={targetChainId}
+          onPublish={hash ? publishWalrusReceipt : undefined}
+          publishBusy={receiptBusy} publishError={receiptError} />
         {available?.contribute && <div className="space-y-2 pt-2">
           <label className="field-label">Contribution (USDC)<input className="janus-input" inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} placeholder="0.00" /></label>
           <p className="text-xs text-[#A8B0BE]">Allowance: {formatUnits(allowance, 6)} USDC. Approval and contribution are separate transactions.</p>

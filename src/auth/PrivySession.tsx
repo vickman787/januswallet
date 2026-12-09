@@ -2,9 +2,9 @@ import { PrivyProvider, usePrivy, useWallets, useConnectWallet, useCreateWallet 
 import { WagmiProvider } from '@privy-io/wagmi'
 import { QueryClientProvider, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { useCallback, useState, type ReactNode, type ComponentProps } from 'react'
-import { arc, arcTestnet, mainnet } from 'viem/chains'
+import { arc, mainnet } from 'viem/chains'
 import { AuthContext } from './AccountProvider'
-import { config } from '../config'
+import { config, arcTestnetFixed } from '../config'
 
 type Selection = { subject: string; address: string } | null
 type Selector = NonNullable<ComponentProps<typeof WagmiProvider>['setActiveWalletForWagmi']>
@@ -50,7 +50,7 @@ function WalletSession({ children }: { children: ReactNode }) {
   </WagmiProvider>
 }
 export default function PrivySession({ appId, queryClient, children }: { appId: string; queryClient: QueryClient; children: ReactNode }) {
-  return <PrivyProvider appId={appId} config={{ loginMethods: ['email', 'google', 'wallet'], defaultChain: arc, supportedChains: [arc, arcTestnet, mainnet],
+  return <PrivyProvider appId={appId} config={{ loginMethods: ['email', 'google', 'wallet'], defaultChain: arc, supportedChains: [arc, arcTestnetFixed, mainnet],
     appearance: { theme: 'dark', accentColor: '#4D6BFF', walletChainType: 'ethereum-only' },
     embeddedWallets: { ethereum: { createOnLogin: 'users-without-wallets' }, solana: { createOnLogin: 'off' } } }}>
     <QueryClientProvider client={queryClient}><WalletSession>{children}</WalletSession></QueryClientProvider>

@@ -51,7 +51,8 @@ export async function runPurchaseDeadlineReminders() {
     return await response.json() as T
   }
   const mainnetClient = createPublicClient({ chain: arc, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
-  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http(undefined, { timeout: 10000, retryCount: 1 }) })
+  // Arc Testnet's default viem RPC (https://rpc.testnet.arc.network) is dead; use the working RPC.
+  const testnetClient = createPublicClient({ chain: arcTestnet, transport: http('https://rpc.testnet.arc.io', { timeout: 10000, retryCount: 1 }) })
   // Older purchases predate indexed deadline columns. Recover a small batch from chain each run.
   const legacy = await read<Purchase[]>('purchases?funding_deadline=is.null&select=id,chain_id,contract_address,onchain_id,title,organizer_id,funding_deadline,release_deadline&order=created_at.desc&limit=10')
   for (const item of legacy) {
