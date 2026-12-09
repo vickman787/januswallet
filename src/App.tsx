@@ -93,7 +93,7 @@ function AccountApp() {
     history.replaceState(null, '', window.location.pathname)
     window.location.reload()
   }} />
-  const purchaseTest = import.meta.env.DEV &&
+  const purchaseTest = (import.meta.env.DEV || window.location.hostname.endsWith('.vercel.app')) &&
     new URLSearchParams(window.location.search).get('test-contract') === 'janus-purchase'
   if (showLanding) return <LandingScreen inApp onOpenWallet={() => { setShowLanding(false); changeScreen('home') }} />
   if (purchaseRoute) return <div className="min-h-dvh bg-[#090d15]">
