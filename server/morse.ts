@@ -1,8 +1,12 @@
-// Walrus receipts through Morse — server-side only, Arc Testnet scope.
+// Walrus receipts through Morse — server-side only.
 //
-// The Sui private key never reaches the browser. It lives in server-only
+// Two networks, selected by the purchase chain:
+//   Arc Testnet (5042002) -> Sui Testnet + Walrus Testnet, MORSE_* env
+//   Arc Mainnet (5042)    -> Sui Mainnet + Walrus Mainnet, MORSE_MAINNET_* env
+//
+// The Sui private keys never reach the browser. They live in server-only
 // environment variables (Vercel Production, or ignored .env.server locally)
-// and is used here, on the server, through the Morse TypeScript SDK.
+// and are used here, on the server, through the Morse TypeScript SDK.
 //
 // Verified against @arcadiasystems/morse-sdk 0.11.0:
 //   addEntryFromBytes returns { digest, gasUsedMist, entryId, revisionId,
@@ -12,7 +16,13 @@
 //   returning success.
 // Docs: https://docs.morsecms.xyz/quick-start-sdk.html
 
-export const WALRUS_TESTNET_AGGREGATOR = 'https://aggregator.walrus-testnet.walrus.space'
+export type MorseNetwork = 'testnet' | 'mainnet'
+
+export const WALRUS_AGGREGATORS: Record<MorseNetwork, string> = {
+  testnet: 'https://aggregator.walrus-testnet.walrus.space',
+  mainnet: 'https://aggregator.walrus-mainnet.walrus.space',
+}
+export const WALRUS_TESTNET_AGGREGATOR = WALRUS_AGGREGATORS.testnet
 export const MORSE_NETWORK = 'testnet' as const
 export const MORSE_COLLECTION_DEFAULT = 'receipts'
 /**
@@ -22,11 +32,14 @@ export const MORSE_COLLECTION_DEFAULT = 'receipts'
  * sandbox, where DefaultWalrusWriteAdapter fails twice with
  * "Too many failures while writing blob to nodes" while the publisher
  * PUT returns 200. Override with MORSE_PUBLISHER_URL.
+ * Mainnet has no free public publisher: mainnet receipts always use the
+ * direct upload path, paid in WAL from the server wallet, unless
+ * MORSE_MAINNET_PUBLISHER_URL points at a publisher we run ourselves.
  */
 export const MORSE_TESTNET_PUBLISHER_URL = 'https://publisher.walrus-testnet.walrus.space'
 
-export function walrusUrlFor(blobId: string): string {
-  return WALRUS_TESTNET_AGGREGATOR + '/v1/blobs/' + blobId
+export function walrusUrlFor(blobId: string, network: MorseNetwork = 'testnet'): string {
+  return WALRUS_AGGREGATORS[network] + '/v1/blobs/' + blobId
 }
 
 export type MorsePublishResult = {
@@ -42,34 +55,48 @@ export type MorsePublishResult = {
 }
 
 export type MorseEnv = {
+  network: MorseNetwork
   privateKey: string
   publicationId: string
   publisherCapId: string
   collectionName: string
   epochs: number
-  publisherUrl: string
+  /** Public-publisher fallback URL, or null for direct upload only. */
+  publisherUrl: string | null
 }
 
-export function readMorseEnv(env: NodeJS.ProcessEnv = process.env): MorseEnv | null {
-  const privateKey = env.MORSE_PRIVATE_KEY?.trim()
-  const publicationId = env.MORSE_PUBLICATION_ID?.trim()
-  const publisherCapId = env.MORSE_PUBLISHER_CAP_ID?.trim()
+/**
+ * Read the Morse env for one network. Testnet uses the original MORSE_*
+ * variables; mainnet uses MORSE_MAINNET_*. Returns null when that
+ * network is not configured, so the other network and the rest of the
+ * API keep working. Throws only when a key is present but malformed.
+ */
+export function readMorseEnv(
+  env: NodeJS.ProcessEnv = process.env,
+  network: MorseNetwork = 'testnet',
+): MorseEnv | null {
+  const prefix = network === 'mainnet' ? 'MORSE_MAINNET_' : 'MORSE_'
+  const privateKey = env[prefix + 'PRIVATE_KEY']?.trim()
+  const publicationId = env[prefix + 'PUBLICATION_ID']?.trim()
+  const publisherCapId = env[prefix + 'PUBLISHER_CAP_ID']?.trim()
   if (!privateKey || !publicationId || !publisherCapId) return null
   if (!privateKey.startsWith('suiprivkey1')) {
-    throw new Error('MORSE_PRIVATE_KEY must be a suiprivkey1... Bech32 string.')
+    throw new Error(prefix + 'PRIVATE_KEY must be a suiprivkey1... Bech32 string.')
   }
-  const epochsRaw = env.MORSE_WALRUS_EPOCHS?.trim()
+  const epochsRaw = env[prefix + 'WALRUS_EPOCHS']?.trim()
   const epochs = epochsRaw ? Number(epochsRaw) : 3
   if (!Number.isSafeInteger(epochs) || epochs < 1 || epochs > 53) {
-    throw new Error('MORSE_WALRUS_EPOCHS must be a whole number between 1 and 53.')
+    throw new Error(prefix + 'WALRUS_EPOCHS must be a whole number between 1 and 53.')
   }
   return {
+    network,
     privateKey,
     publicationId,
     publisherCapId,
-    collectionName: env.MORSE_COLLECTION_NAME?.trim() || MORSE_COLLECTION_DEFAULT,
+    collectionName: env[prefix + 'COLLECTION_NAME']?.trim() || MORSE_COLLECTION_DEFAULT,
     epochs,
-    publisherUrl: env.MORSE_PUBLISHER_URL?.trim() || MORSE_TESTNET_PUBLISHER_URL,
+    publisherUrl: env[prefix + 'PUBLISHER_URL']?.trim() ||
+      (network === 'testnet' ? MORSE_TESTNET_PUBLISHER_URL : null),
   }
 }
 
@@ -80,10 +107,10 @@ export interface MorsePublisher {
 }
 
 /**
- * Build a server-side Morse publisher. Returns null when Morse is not
- * configured, so the JANUS API still starts and other routes still work;
- * the receipts route then answers 503 with a clear setup message.
- * Throws only when the key is present but malformed.
+ * Build a server-side Morse publisher for one network. Returns null when
+ * that network is not configured, so the JANUS API still starts and other
+ * routes still work; the receipts route then answers 503 with a clear
+ * setup message. Throws only when the key is present but malformed.
  *
  * Dynamic imports keep the Morse SDK (and its Sui/Walrus peers) out of the
  * server bundle until a receipt is actually published.
@@ -99,27 +126,30 @@ export async function createMorsePublisher(env: MorseEnv | null): Promise<MorseP
   const publicationId = sdk.toPublicationId(cfg.publicationId)
   const publisherCapId = sdk.toPublisherCapId(cfg.publisherCapId)
 
-  const config = sdk.morseConfig({ network: MORSE_NETWORK })
-  const client = new SuiGrpcClient({ network: MORSE_NETWORK, baseUrl: config.rpcUrl })
+  const config = sdk.morseConfig({ network: cfg.network })
+  const client = new SuiGrpcClient({ network: cfg.network, baseUrl: config.rpcUrl })
   const keypair = Ed25519Keypair.fromSecretKey(cfg.privateKey)
   const adapter = sdk.KeypairAdapter.fromSecretKey(cfg.privateKey, client)
   const reader = sdk.RpcPublicationReader.fromMorseConfig(config, client)
   const walrusWriter = sdk.DefaultWalrusWriteAdapter.fromConfig(
-    { network: MORSE_NETWORK, suiClient: client },
+    { network: cfg.network, suiClient: client },
     keypair,
   )
   const walrusReader = sdk.HttpAggregatorReadAdapter.fromMorseConfig(config, client)
 
   async function publish(entryName: string, bytes: Uint8Array): Promise<MorsePublishResult> {
     // Primary path: direct storage-node fanout, one combined transaction.
-    // Fallback: public publisher upload + addEntry. The direct path fails
-    // in environments that block the node fanout (this sandbox: two
-    // consecutive "Too many failures while writing blob to nodes", while
-    // the publisher PUT answers 200). The fallback publishes the same
-    // bytes to the same publication/collection; only the upload route
-    // differs. If the direct path failed after certifying the blob, that
-    // blob is orphaned (no entry references it); the fallback blob is the
-    // one recorded.
+    // Fallback (testnet only, where a public publisher exists): public
+    // publisher upload + addEntry. The direct path fails in environments
+    // that block the node fanout (this sandbox: two consecutive "Too many
+    // failures while writing blob to nodes", while the publisher PUT
+    // answers 200). The fallback publishes the same bytes to the same
+    // publication/collection; only the upload route differs. If the direct
+    // path failed after certifying the blob, that blob is orphaned (no
+    // entry references it); the fallback blob is the one recorded.
+    // Mainnet has no public publisher, so a direct-path failure there is
+    // reported as-is; retrying is safe because publishing is idempotent
+    // per (purchase, event) at the API layer.
     let entry: { entryId: number; blobId: string; blobObjectId: string; digest: string }
     try {
       const direct = await sdk.addEntryFromBytes(adapter, config, {
@@ -134,6 +164,11 @@ export async function createMorsePublisher(env: MorseEnv | null): Promise<MorseP
       })
       entry = { entryId: direct.entryId, blobId: direct.blobId, blobObjectId: direct.blobObjectId, digest: direct.digest }
     } catch (directError) {
+      if (!cfg.publisherUrl) {
+        throw new Error(
+          `Morse publish failed on ${cfg.network} (direct upload, no publisher fallback configured): ${directError instanceof Error ? directError.message : directError}`,
+        )
+      }
       let upload: { blobId: string; blobObjectId: string }
       let added: { entryId: number; digest: string }
       try {
@@ -178,7 +213,7 @@ export async function createMorsePublisher(env: MorseEnv | null): Promise<MorseP
       entryName,
       blobId: entry.blobId,
       blobObjectId: entry.blobObjectId,
-      walrusUrl: walrusUrlFor(entry.blobId),
+      walrusUrl: walrusUrlFor(entry.blobId, cfg.network),
       suiTx: entry.digest,
     }
   }
