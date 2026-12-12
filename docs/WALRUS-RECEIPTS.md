@@ -174,7 +174,7 @@ same table serves both networks; a receipt's network is in its
    - Repeat a publish: it returns the existing receipt
      (`created: false`), not a second Walrus entry.
 
-### Arc Mainnet (publication ready, first receipt pending)
+### Arc Mainnet (proven live)
 
 Same flow with real USDC: create the purchase in the normal Purchase
 screen (mainnet is the default), contribute, publish the funded
@@ -184,6 +184,26 @@ mainnet publication above and verify at
 This needs the `MORSE_MAINNET_*` env vars set on the server first, and
 the server wallet funded with SUI and WAL. Amounts are real and
 irreversible once released, so demo with a small target.
+
+Proven live on 2026-12-12 with a real 0.2 USDC purchase,
+"walrus mainnet"
+(`0xf2408959469884176a78f078cc530a3b11b79b94922c183f599b3954e006d38b`),
+created, funded and released on Arc Mainnet:
+
+- Create:
+  `0x982edbc5eebc24ceb859a30c4bd0fc0b63edb6db5f0243e562569a9ee9b59db3`
+- Contribute:
+  `0x2d7f54363d4fd4d405609cb71bc7af45b951c517f2d57f7eef52ec4b9f38b286`
+- Release:
+  `0xa6ed603f460a2aea96a8a6c13b3204c400e1a29ce19dd12998c7e54cdb8d2f61`
+- Funded receipt, Morse entry 0, blob
+  `36IDI73vMYPHD7guwZwEVoJ99zuZ__KpBPXCdoASPJ8`:
+  https://aggregator.walrus-mainnet.walrus.space/v1/blobs/36IDI73vMYPHD7guwZwEVoJ99zuZ__KpBPXCdoASPJ8
+- Released receipt, Morse entry 1, blob
+  `z-M-owHjyXkZ_Lspl08n2XEU9fUp24WJbGc5ZBv0YY0`:
+  https://aggregator.walrus-mainnet.walrus.space/v1/blobs/z-M-owHjyXkZ_Lspl08n2XEU9fUp24WJbGc5ZBv0YY0
+
+Demo video: https://youtu.be/6pYf7x870f8
 
 ## Verification commands
 
@@ -204,6 +224,15 @@ curl -s "https://aggregator.walrus-mainnet.walrus.space/v1/blobs/<blobId>"
   not permanent storage. The receipt JSON records the Arc tx hashes, so
   the money trail can still be re-verified on Arc. Mainnet receipts do
   not have this problem, subject to the storage epochs paid for.
+- **Direct Walrus upload fails from serverless.** Writing blob slivers
+  straight to storage nodes fails from Vercel serverless (and some
+  networks) with "Too many failures while writing blob to nodes", and
+  mainnet has no public publisher fallback. The working route is
+  Mysten's public upload relay
+  (`https://upload-relay.mainnet.walrus.space`, testnet equivalent at
+  `https://upload-relay.testnet.walrus.space`) via the Walrus client's
+  `uploadRelay` config, for a small tip. The mainnet receipts above
+  were published through the relay.
 - **Morse publish can be slow.** A publish is a Sui transaction plus a
   Walrus upload; the client waits up to 120 seconds for it. A client
   timeout followed by a retry is safe: the (purchaseId, event) check

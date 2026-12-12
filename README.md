@@ -2,7 +2,7 @@
 
 JANUS Wallet helps people send and receive USDC on Arc Mainnet, split bills, and fund shared purchases. It pairs a payment wallet with a verified JANUS username, so people can invite and pay one another without repeatedly sharing long wallet addresses. Shared purchases use an on-chain escrow contract; ordinary sends and split payments go directly to the chosen recipient.
 
-**Try it:** [januswallet.xyz](https://januswallet.xyz) · [Watch the demo](https://youtu.be/dBig33jqzKc)
+**Try it:** [januswallet.xyz](https://januswallet.xyz) · [Watch the demo](https://youtu.be/dBig33jqzKc) · [Arc Mainnet + Walrus Mainnet demo](https://youtu.be/6pYf7x870f8)
 
 ## At a glance
 
