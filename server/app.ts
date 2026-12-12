@@ -5,11 +5,11 @@ import { createTokenVerifier, createStore } from './core.js'
 import { createHandler } from './handler.js'
 import { createProductStore, purchaseInboxComplete, purchaseNoticeKind, type ProductPurchaseNoticeState } from './products.js'
 import { createPushService } from './push.js'
-import { createMorsePublisher, readMorseEnv } from './morse.js'
+import { createMorsePublisher, readMorseEnv, type MorseNetwork } from './morse.js'
 import {
-  ARC_TESTNET_ID,
-  ARC_TESTNET_PURCHASE,
+  ARC_MAINNET_ID,
   ARC_USDC,
+  purchaseContractFor,
   createReceiptStore,
   handleReceipts,
   type PurchaseChainState,
@@ -195,10 +195,12 @@ export function createJanusHandler() {
 
 /**
  * The JANUS API handler plus the Walrus receipts route (/api/receipts).
- * The receipts route is testnet only and reuses the same Privy auth,
- * Supabase store and on-chain verification as the purchase routes.
- * Morse is optional at startup: when MORSE_* env is missing the receipts
- * route answers 503 with a setup message instead of breaking the API.
+ * Receipts cover Arc Testnet purchases (stored on Walrus Testnet) and
+ * Arc Mainnet purchases (stored on Walrus Mainnet), and reuse the same
+ * Privy auth, Supabase store and on-chain verification as the purchase
+ * routes. Morse is optional at startup, per network: when a network's
+ * MORSE_* / MORSE_MAINNET_* env is missing, receipts for that network
+ * answer 503 with a setup message instead of breaking the API.
  */
 export async function createJanusApiHandler() {
   const janus = createJanusHandler()
@@ -210,19 +212,40 @@ export async function createJanusApiHandler() {
   const verifyToken = createTokenVerifier(process.env.PRIVY_APP_ID!, process.env.PRIVY_VERIFICATION_KEY)
   // Arc Testnet's default viem RPC (https://rpc.testnet.arc.network) is dead; use the working RPC.
   const testnetClient = createPublicClient({ chain: arcTestnet, transport: http('https://rpc.testnet.arc.io', { timeout: 10000, retryCount: 1 }) })
+  // Arc Mainnet RPC verified from the server environment (eth_chainId 5042).
+  const mainnetClient = createPublicClient({ chain: arc, transport: http('https://rpc.mainnet.arc.io', { timeout: 10000, retryCount: 1 }) })
 
-  let morse = null as Awaited<ReturnType<typeof createMorsePublisher>>
-  try {
-    morse = await createMorsePublisher(readMorseEnv())
-  } catch (error) {
-    console.error('Walrus receipts are disabled: ' + (error instanceof Error ? error.message : 'Morse is not configured.'))
+  // One Morse publisher per network. A misconfigured network disables
+  // only its own receipts, never the API or the other network.
+  const morse: Record<MorseNetwork, Awaited<ReturnType<typeof createMorsePublisher>>> = {
+    testnet: null,
+    mainnet: null,
+  }
+  for (const network of ['testnet', 'mainnet'] as const) {
+    try {
+      morse[network] = await createMorsePublisher(readMorseEnv(process.env, network))
+    } catch (error) {
+      console.error('Walrus receipts are disabled for ' + network + ': ' +
+        (error instanceof Error ? error.message : 'Morse is not configured.'))
+    }
+  }
+
+  /** The viem client + JanusPurchase contract for a supported chain. */
+  function purchaseChain(chainId: number, contract: string) {
+    const expected = purchaseContractFor(chainId)
+    if (!expected || contract.toLowerCase() !== expected) return null
+    return {
+      client: chainId === ARC_MAINNET_ID ? mainnetClient : testnetClient,
+      contract: expected,
+    }
   }
 
   async function readPurchase(chainId: number, contract: string, purchaseId: string): Promise<PurchaseChainState> {
-    if (chainId !== ARC_TESTNET_ID || contract.toLowerCase() !== ARC_TESTNET_PURCHASE) {
-      throw new Error('Walrus receipts are only available for Arc Testnet purchases.')
+    const chain = purchaseChain(chainId, contract)
+    if (!chain) {
+      throw new Error('Walrus receipts are only available for Arc Testnet and Arc Mainnet purchases.')
     }
-    const current = await testnetClient.readContract({
+    const current = await chain.client.readContract({
       address: contract as Address, abi: purchaseStateAbi, functionName: 'getPurchase', args: [purchaseId as Hash],
     })
     return {
@@ -238,7 +261,10 @@ export async function createJanusApiHandler() {
   }
 
   async function verifyReceiptEvent(input: VerifyReceiptEventInput): Promise<{ verified: boolean; eventTxHash?: string }> {
-    if (input.chainId !== ARC_TESTNET_ID || input.contract.toLowerCase() !== ARC_TESTNET_PURCHASE) return { verified: false }
+    const chain = purchaseChain(input.chainId, input.contract)
+    if (!chain) return { verified: false }
+    const client = chain.client
+    const purchaseContract = chain.contract
     const state = await readPurchase(input.chainId, input.contract, input.purchaseId)
     if (state.usdcToken.toLowerCase() !== ARC_USDC) return { verified: false }
     // 'contributed' / 'funded' are verified from chain logs, not from the
@@ -254,20 +280,20 @@ export async function createJanusApiHandler() {
       let fromBlock: bigint | undefined
       if (input.creationTxHash && /^0x[0-9a-fA-F]{64}$/.test(input.creationTxHash)) {
         try {
-          const creationReceipt = await testnetClient.getTransactionReceipt({ hash: input.creationTxHash as Hash })
+          const creationReceipt = await client.getTransactionReceipt({ hash: input.creationTxHash as Hash })
           if (creationReceipt.status === 'success') fromBlock = creationReceipt.blockNumber
         } catch {
           // Fall through to an unbounded log query.
         }
       }
-      const logs = await testnetClient.getLogs({
-        address: ARC_TESTNET_PURCHASE as Address,
+      const logs = await client.getLogs({
+        address: purchaseContract as Address,
         event: parseAbiItem('event Contributed(bytes32 indexed purchaseId, address indexed contributor, uint256 amount, uint256 totalContributed)'),
         args: { purchaseId: input.purchaseId as Hash, contributor: contributor as Address },
         ...(fromBlock !== undefined ? { fromBlock } : {}),
         toBlock: 'latest',
       })
-      const matched = logs.find(log => log.address.toLowerCase() === ARC_TESTNET_PURCHASE)
+      const matched = logs.find(log => log.address.toLowerCase() === purchaseContract)
       if (!matched) return { verified: false }
       if (input.event === 'contributed') return { verified: true, eventTxHash: matched.transactionHash }
       const fullyFunded = state.totalContributed >= state.targetAmount
@@ -276,11 +302,11 @@ export async function createJanusApiHandler() {
         eventTxHash: matched.transactionHash,
       }
     }
-    const receipt = await testnetClient.getTransactionReceipt({ hash: input.hash as Hash })
+    const receipt = await client.getTransactionReceipt({ hash: input.hash as Hash })
     if (receipt.status !== 'success') return { verified: false }
     if (input.event === 'created') {
       const events = parseEventLogs({ abi: purchaseCreatedAbi, eventName: 'PurchaseCreated', logs: receipt.logs })
-      return { verified: events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+      return { verified: events.some(event => event.address.toLowerCase() === purchaseContract &&
         event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase() &&
         event.args.organizer?.toLowerCase() === input.organizer.toLowerCase() &&
         event.args.recipient?.toLowerCase() === input.recipient.toLowerCase() &&
@@ -290,18 +316,18 @@ export async function createJanusApiHandler() {
     }
     if (input.event === 'released') {
       const events = parseEventLogs({ abi: releasedAbi, eventName: 'Released', logs: receipt.logs })
-      return { verified: state.status === 2 && events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+      return { verified: state.status === 2 && events.some(event => event.address.toLowerCase() === purchaseContract &&
         event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase() &&
         event.args.recipient?.toLowerCase() === input.recipient.toLowerCase()) }
     }
     if (input.event === 'cancelled') {
       const events = parseEventLogs({ abi: cancelledAbi, eventName: 'Cancelled', logs: receipt.logs })
-      return { verified: state.status === 3 && events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+      return { verified: state.status === 3 && events.some(event => event.address.toLowerCase() === purchaseContract &&
         event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase()) }
     }
     if (input.event === 'expired') {
       const events = parseEventLogs({ abi: expiredAbi, eventName: 'Expired', logs: receipt.logs })
-      return { verified: state.status === 4 && events.some(event => event.address.toLowerCase() === ARC_TESTNET_PURCHASE &&
+      return { verified: state.status === 4 && events.some(event => event.address.toLowerCase() === purchaseContract &&
         event.args.purchaseId?.toLowerCase() === input.purchaseId.toLowerCase()) }
     }
     return { verified: false }

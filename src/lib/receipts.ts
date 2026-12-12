@@ -1,8 +1,11 @@
 import type { AuthSession } from '../auth/AccountProvider'
 import { janusApi } from './api'
 
+export const ARC_MAINNET_ID = 5042
 export const ARC_TESTNET_ID = 5042002
+export const WALRUS_MAINNET_AGGREGATOR = 'https://aggregator.walrus-mainnet.walrus.space'
 export const WALRUS_TESTNET_AGGREGATOR = 'https://aggregator.walrus-testnet.walrus.space'
+export const SUI_MAINNET_EXPLORER = 'https://suiscan.xyz/mainnet/tx/'
 export const SUI_TESTNET_EXPLORER = 'https://suiscan.xyz/testnet/tx/'
 
 export type ReceiptEvent = 'created' | 'contributed' | 'funded' | 'released' | 'cancelled' | 'expired'
@@ -35,20 +38,28 @@ export type WalrusReceipt = {
 export type ReceiptsResponse = { receipts: WalrusReceipt[] }
 export type PublishReceiptResponse = { receipt: WalrusReceipt; created: boolean }
 
-export function walrusUrlFor(blobId: string): string {
-  return WALRUS_TESTNET_AGGREGATOR + '/v1/blobs/' + blobId
+/** Walrus aggregator URL for a blob, on the purchase chain's network. */
+export function walrusUrlFor(blobId: string, chainId: number = ARC_TESTNET_ID): string {
+  const aggregator = chainId === ARC_MAINNET_ID ? WALRUS_MAINNET_AGGREGATOR : WALRUS_TESTNET_AGGREGATOR
+  return aggregator + '/v1/blobs/' + blobId
 }
 
-export function suiTxUrlFor(digest: string): string {
-  return SUI_TESTNET_EXPLORER + digest
+/** Sui explorer URL for a digest, on the purchase chain's network. */
+export function suiTxUrlFor(digest: string, chainId: number = ARC_TESTNET_ID): string {
+  return (chainId === ARC_MAINNET_ID ? SUI_MAINNET_EXPLORER : SUI_TESTNET_EXPLORER) + digest
 }
 
 export async function getReceipts(
   auth: Pick<AuthSession, 'token'>,
   purchaseId: string,
+  chainId: number,
   signal?: AbortSignal,
 ): Promise<WalrusReceipt[]> {
-  const data = await janusApi<ReceiptsResponse>(auth, 'receipts?purchaseId=' + encodeURIComponent(purchaseId), { signal })
+  const data = await janusApi<ReceiptsResponse>(
+    auth,
+    'receipts?purchaseId=' + encodeURIComponent(purchaseId) + '&chainId=' + chainId,
+    { signal },
+  )
   return Array.isArray(data.receipts) ? data.receipts : []
 }
 

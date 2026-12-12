@@ -1,55 +1,82 @@
 # Walrus receipts for shared purchases
 
-When a shared purchase moves USDC on **Arc Testnet**, JANUS can publish a
-JSON receipt to **Walrus through Morse** and show the Walrus link next to
-the Arc transaction. Money on Arc, proof on Walrus. That is the Arc +
-Walrus Challenge entry, built on the Januswallet purchase flow that
-already exists.
+When a shared purchase moves USDC on **Arc**, JANUS can publish a JSON
+receipt to **Walrus through Morse** and show the Walrus link next to the
+Arc transaction. Money on Arc, proof on Walrus.
 
-Status: code is on branch `walrus-receipts`. It has **not** been tested end
-to end yet. No live receipt exists. See "What is not done yet" below.
+Two networks, matched by the purchase chain:
+
+| Purchase chain | JanusPurchase | Receipt stored on | Morse env |
+| --- | --- | --- | --- |
+| Arc Testnet 5042002 | `0xbcae6c22c0c3c2509f920613a4900065bfe00442` | Walrus Testnet | `MORSE_*` |
+| Arc Mainnet 5042 | `0x0523d830dd2c8767678f35b774ce2decf4faf2a5` | Walrus Mainnet | `MORSE_MAINNET_*` |
+
+Status, honestly:
+
+- **Testnet is live and proven.** Purchase "walrus test"
+  (`0x5fa248ffc63d62f62d17804a3f1ef13d624e593649f0917b8acf096fc12d4426`,
+  0.2 USDC) was created, funded and released on Arc Testnet on
+  2026-12-09, and both receipts are on Walrus Testnet: funded blob
+  `dh6Ta8iqJoYhXuhDjQejcu3jb1qOLARW46rsDAGsKFg` (Morse entry 3),
+  released blob `Z4RL_noSdJtwVe5sEKcfXSgLX83JjX96P4dPaw-QPZI` (entry 2).
+  The code is merged to `main` and live at https://januswallet.xyz.
+- **Mainnet publication exists, first mainnet receipt is pending.** The
+  Morse mainnet publication `JANUS Receipts`, slug
+  `janus-receipts-1797088403587`, publication ID
+  `0xc41a8bfe031f4956232708b42286a5c6cf7986e8f9c1510f89404a57a7419c95`,
+  collection `receipts` (blob mode), was created on Sui Mainnet on
+  2026-12-12. Publishing a mainnet receipt still needs the
+  `MORSE_MAINNET_*` server env vars set and a real Arc Mainnet purchase.
+  No mainnet receipt has been published yet.
 
 ## How it works
 
 ```
-Arc Testnet (chain 5042002)                Sui Testnet + Walrus Testnet
-  JanusPurchase 0xbcae…0442
-  create / contribute / release
-        │  tx hash + purchaseId
+Arc (Testnet 5042002 or Mainnet 5042)      Sui + Walrus (matching network)
+  JanusPurchase create / contribute / release
+        │  tx hash + purchaseId + chainId
         ▼
   POST /api/receipts  (Privy JWT, same auth as /api/purchases)
-        │  1. caller can see the purchase (organizer or invitee)
-        │  2. existing (purchaseId, event) receipt returned, no duplicate
-        │  3. Arc tx verified on chain: receipt success + matching
-        │     JanusPurchase event + on-chain getPurchase state
-        │  4. receipt JSON published to Walrus via Morse, read back
+        │  1. (chainId, contract) must be a supported pair
+        │  2. caller can see the purchase (organizer or invitee)
+        │  3. existing (purchaseId, event) receipt returned, no duplicate
+        │  4. Arc event verified on chain: getPurchase state plus the
+        │     JanusPurchase event (Contributed logs for funded/contributed,
+        │     the supplied tx receipt for the other events)
+        │  5. receipt JSON published to Walrus via Morse, read back
         │     byte-for-byte before it is recorded
-        │  5. record saved in Supabase walrus_receipts
+        │  6. record saved in Supabase walrus_receipts
         ▼
   Walrus receipt card in the purchase view:
   Morse entryId, blobId, Walrus link, publicationId, Sui tx link
 ```
 
-Receipts are testnet only. A mainnet purchase is rejected with 400.
-The Sui key is server-only; the browser never sees it.
+The (chainId, contract) pair check is what keeps the networks apart: a
+mainnet chainId with the testnet contract, or the reverse, is rejected
+with 400. The Sui keys are server-only; the browser never sees them.
 
 Events: `created`, `contributed`, `funded`, `released`, `cancelled`,
 `expired`. Each is a separate receipt, keyed by (purchaseId, event).
-`funded` requires on-chain status Funded (1); `released` requires the
-`Released` event and status Released (2).
+`funded` is verified from the Contributed chain logs and accepts status
+Funded (1) or Released (2) with full funding, so a funded receipt can
+still be published after release; `released` requires the `Released`
+event and status Released (2). The receipt JSON records the real
+contribution tx hash found in the logs, the network (`arc-testnet` or
+`arc-mainnet`), chainId, contract, amounts, organizer, recipient,
+deadlines and Arc tx hashes.
 
 ## Files
 
 | File | What it does |
 | --- | --- |
-| `server/morse.ts` | Morse SDK client (testnet). `createMorsePublisher`, `publish`, `read`, `walrusUrlFor`. Returns null when Morse env is missing, so the API still starts. |
-| `server/receipts.ts` | Receipt JSON builder, Supabase `walrus_receipts` store, `publishReceipt` (idempotent), `GET/POST /api/receipts` handler. |
-| `server/app.ts` | Wires the receipts store + Morse publisher + on-chain event verification (`verifyReceiptEvent`, including release) into `createJanusApiHandler`. No change to `JanusPurchase.sol` or to the existing purchase routes. |
+| `server/morse.ts` | Morse SDK client, one publisher per network (`testnet` from `MORSE_*`, `mainnet` from `MORSE_MAINNET_*`). `createMorsePublisher`, `publish`, `read`, `walrusUrlFor`. Returns null for a network whose env is missing, so the API still starts. |
+| `server/receipts.ts` | Receipt JSON builder, Supabase `walrus_receipts` store, `publishReceipt` (idempotent, routes to the matching network publisher), `GET/POST /api/receipts` handler. |
+| `server/app.ts` | Wires the receipts store, both Morse publishers and on-chain event verification (`verifyReceiptEvent`) into `createJanusApiHandler`. Testnet reads use `https://rpc.testnet.arc.io`, mainnet reads use `https://rpc.mainnet.arc.io`. No change to `JanusPurchase.sol` or to the existing purchase routes. |
 | `api/index.ts`, `server/index.ts` | Use `createJanusApiHandler` instead of `createJanusHandler`. |
-| `src/lib/receipts.ts` | Browser client: `getReceipts`, `publishReceipt`, Walrus/Sui explorer URLs. |
-| `src/components/WalrusReceiptCard.tsx` | Receipt card: entryId, blobId, Walrus link ("Verify on Walrus"), publicationId, Sui tx link. Honest empty state when no receipt exists; mainnet purchases show that receipts are testnet only. |
-| `src/components/SharedPurchase.tsx` | Renders the card in the open-purchase view and publishes the `funded` / `released` receipt after a confirmed testnet action. |
-| `src/components/PurchaseActivity.tsx` | Renders the card (read-only) under each testnet purchase. |
+| `src/lib/receipts.ts` | Browser client: `getReceipts`, `publishReceipt`, Walrus/Sui explorer URLs per network. |
+| `src/components/WalrusReceiptCard.tsx` | Receipt card: entryId, blobId, Walrus link ("Verify on Walrus"), publicationId, Sui tx link. Works for testnet and mainnet purchases; honest empty state when no receipt exists. |
+| `src/components/SharedPurchase.tsx` | Renders the card in the open-purchase view and publishes the `funded` / `released` receipt after a confirmed action. |
+| `src/components/PurchaseActivity.tsx` | Renders the card (read-only) under each purchase. |
 | `scripts/morse-setup.ts` | Creates the Morse publication + `receipts` collection. |
 | `supabase/migrations/202612090001_walrus_receipts.sql` | `walrus_receipts` table, unique (purchase_id, event), service-role only. |
 | `docs/WALRUS-RECEIPTS.md` | This file. |
@@ -58,17 +85,17 @@ Events: `created`, `contributed`, `funded`, `released`, `cancelled`,
 
 ## Setup
 
-### 1. Sui testnet wallet (Morse / Walrus side)
+### 1. Sui wallet (Morse / Walrus side), per network
 
-A Sui testnet burner already exists for this: address
-`0x64b87f24326f842e0f3a0cfd0e1d518e5ab103f9f196ac8cfdfe93add5fcfdb0`.
-Its key is only in `~/workspace/janus-walrus/sui-burner/burner.key`
-(chmod 600, testnet only, shred after the test). It is **not funded yet**.
+The server wallet for each network needs SUI for gas and WAL for Walrus
+storage fees. Publishing fails without WAL.
 
-1. Fund it with testnet SUI: https://faucet.sui.io
-2. Swap some SUI for WAL (Walrus storage fees): https://stake-wal.wal.app
-3. Check it holds both before running setup; publishing fails with
-   `Insufficient WAL balance` without WAL.
+- Testnet: fund from https://faucet.sui.io, then swap some SUI for WAL
+  at https://stake-wal.wal.app (the SUI to WAL exchange exists only on
+  testnet).
+- Mainnet: real SUI and real WAL. There is no exchange and no free
+  public publisher on mainnet; buy WAL on a DEX or exchange and send it
+  to the server wallet. Uploads are direct and paid in WAL.
 
 ### 2. Create the Morse publication + collection
 
@@ -79,114 +106,120 @@ MORSE_PRIVATE_KEY="suiprivkey1..." bun run scripts/morse-setup.ts
 It creates publication `JANUS Receipts` (slug
 `janus-receipts-<timestamp>`, slugs are globally unique) and collection
 `receipts` (storageMode `blob`), then prints the IDs. Save them as
-server environment variables. The key itself is never printed.
+server environment variables. The key itself is never printed. Run it
+once per network with that network's key.
 
 ### 3. Environment variables (server only, never `VITE_`)
 
 ```bash
-# .env.server locally (ignored); Vercel Production for the deployed API.
-MORSE_PRIVATE_KEY="suiprivkey1..."   # Sui testnet burner key, server only
+# .env.server locally (ignored); Vercel for the deployed API.
+# Arc Testnet purchases -> Walrus Testnet
+MORSE_PRIVATE_KEY="suiprivkey1..."   # Sui testnet key, server only
 MORSE_PUBLICATION_ID=0x...
 MORSE_PUBLISHER_CAP_ID=0x...
 MORSE_COLLECTION_NAME=receipts       # optional, default receipts
 MORSE_WALRUS_EPOCHS=3                # optional, default 3
+# Arc Mainnet purchases -> Walrus Mainnet
+MORSE_MAINNET_PRIVATE_KEY="suiprivkey1..."   # Sui mainnet key, server only
+MORSE_MAINNET_PUBLICATION_ID=0x...
+MORSE_MAINNET_PUBLISHER_CAP_ID=0x...
+MORSE_MAINNET_COLLECTION_NAME=receipts       # optional, default receipts
+MORSE_MAINNET_WALRUS_EPOCHS=3                # optional, default 3
 ```
 
-Also install the SDK deps (added to `package.json`):
+Either set can be missing: receipts for that network then answer 503
+with a setup message, and everything else keeps working.
 
-```bash
-bun add @arcadiasystems/morse-sdk@~0.11.0 @mysten/sui@2.38.0 @mysten/walrus@1.2.37 @mysten/seal@1.5.2
-```
+SDK deps (already in `package.json`): `@arcadiasystems/morse-sdk@~0.11.0`,
+`@mysten/sui@2.38.0`, `@mysten/walrus@1.2.37`, `@mysten/seal@1.5.2`.
 
 ### 4. Supabase migration
 
 Apply `supabase/migrations/202612090001_walrus_receipts.sql` in the
 Supabase SQL editor for the same project the JANUS API uses. Without it
-the receipts route answers 503 "Receipt storage is unavailable."
+the receipts route answers 503 "Receipt storage is unavailable." The
+same table serves both networks; a receipt's network is in its
+`receipt_json` (`network`, `chainId`) and its `walrus_url`.
 
-## Demo (Arc Testnet, exact steps)
+## Demo
+
+### Arc Testnet (proven live)
 
 1. Fund an Arc testnet wallet with testnet USDC from the Circle faucet
    (https://faucet.circle.com, Arc Testnet, 20 test USDC per 2 hours).
    Gas on Arc Testnet is also USDC.
-2. Sign in to JANUS, open the testnet purchase screen
-   (`network=testnet`, JanusPurchase
-   `0xbcae6c22c0c3c2509f920613a4900065bfe00442`).
-3. Create a shared purchase, target 0.2 USDC, funding deadline ~1 hour
-   ahead, release deadline ~1 day ahead. Note the purchaseId from the
-   `PurchaseCreated` event.
-4. Contribute 0.2 USDC from a second wallet (or the same wallet if it is
-   the only contributor; the contract allows one wallet to fund it all).
-   Wait for the contribution to confirm; the purchase becomes Funded.
+2. Sign in to JANUS. The testnet purchase screen opens with the
+   `?test-contract=janus-purchase` link on a Vercel preview host (or in
+   local dev); mainnet is the default everywhere else. An existing
+   testnet purchase also opens directly through the hash route,
+   `https://januswallet.xyz/#purchase=5042002:<purchaseId>`.
+3. The organizer wallet must be verified to the signed-in JANUS profile
+   (Settings, Profile, Verify connected wallet, on Arc Mainnet) or the
+   purchase save is refused. Participants are verified JANUS usernames
+   other than the organizer's own.
+4. Create a shared purchase, target 0.2 USDC, funding deadline about
+   1 hour ahead, release deadline after that. Contribute the full
+   amount; the purchase becomes Funded.
 5. In the purchase view, press **Publish funded receipt**. The API
-   verifies the contribution transaction on Arc Testnet, publishes the
-   receipt JSON to Walrus through Morse, reads it back, and saves the
-   record. The card shows the entryId, blobId and Walrus link.
-6. As organizer, release the purchase before the release deadline.
-   Press **Publish released receipt**.
+   verifies the contribution on Arc Testnet, publishes the receipt JSON
+   to Walrus Testnet through Morse, reads it back, and saves the record.
+6. As organizer, release before the release deadline, then press
+   **Publish released receipt**.
 7. Verify, with no app code involved:
-   - Arc: open the create / contribute / release transactions on
-     https://explorer.testnet.arc.io and check the JanusPurchase events.
-   - Walrus: open the card's Walrus link
-     (`https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blobId>`)
-     and check the JSON matches the Arc state (purchaseId, amounts,
-     status, tx hashes).
-   - Morse: `morse entry read <entryId>` in the publication/collection,
-     or read the entry back through the SDK (`RpcPublicationReader`).
-   - Repeat a publish: it must return the existing receipt
+   - Arc: the create / contribute / release transactions on
+     https://explorer.testnet.arc.io.
+   - Walrus: the card's Walrus link
+     (`https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blobId>`);
+     the JSON must match the Arc state.
+   - Repeat a publish: it returns the existing receipt
      (`created: false`), not a second Walrus entry.
+
+### Arc Mainnet (publication ready, first receipt pending)
+
+Same flow with real USDC: create the purchase in the normal Purchase
+screen (mainnet is the default), contribute, publish the funded
+receipt, release, publish the released receipt. Receipts land in the
+mainnet publication above and verify at
+`https://aggregator.walrus-mainnet.walrus.space/v1/blobs/<blobId>`.
+This needs the `MORSE_MAINNET_*` env vars set on the server first, and
+the server wallet funded with SUI and WAL. Amounts are real and
+irreversible once released, so demo with a small target.
 
 ## Verification commands
 
 ```bash
-# Types + lint + tests for the new server code (run from the repo root)
+# Types + lint + tests (run from the repo root)
 bun run typecheck
 bun run lint
 bun run test
 
-# Morse setup (needs a funded Sui testnet key; see Setup step 2)
-MORSE_PRIVATE_KEY="suiprivkey1..." bun run scripts/morse-setup.ts
-
 # Read a receipt back from Walrus without the app
 curl -s "https://aggregator.walrus-testnet.walrus.space/v1/blobs/<blobId>"
+curl -s "https://aggregator.walrus-mainnet.walrus.space/v1/blobs/<blobId>"
 ```
 
 ## Known limits (honest)
 
-- **Not tested end to end.** No live Morse publish, no live Arc testnet
-  purchase + receipt, and no deployed run have happened yet. The SDK
-  calls are verified against morse-sdk 0.11.0 types, not against a live
-  publish.
-- **Walrus testnet resets periodically.** Stored content and object IDs
-  are lost on reset; do not treat a testnet receipt as permanent. The
-  receipt JSON itself records the Arc tx hashes, so the money trail can
-  still be re-verified on Arc.
+- **Walrus and Sui testnets reset periodically.** Testnet receipts are
+  not permanent storage. The receipt JSON records the Arc tx hashes, so
+  the money trail can still be re-verified on Arc. Mainnet receipts do
+  not have this problem, subject to the storage epochs paid for.
 - **Morse publish can be slow.** A publish is a Sui transaction plus a
-  Walrus upload; it can take longer than a normal API call. The route
-  returns only after the Walrus read-back succeeds. A client timeout
-  followed by a retry is safe: the (purchaseId, event) check returns the
-  existing receipt. The one gap is a publish that succeeds on Walrus
-  but fails before the Supabase save (for example a DB outage): the
-  retry then publishes a second Walrus entry. The database record stays
-  canonical, and the deterministic `receiptId` lets a judge dedupe.
-- **Single server publisher.** The returned Morse entryId comes from a
-  pre-flight simulation; it is reliable for one publisher, which is
-  this server key. Concurrent publishers could shift it; we confirm by
-  reading the entry back before returning.
-- **Vercel timeouts.** The local dev API has a 15s request timeout;
-  Vercel serverless limits apply on deployment. If a publish times out
-  in production, retry from the UI; do not re-submit the Arc transaction.
-- **No mainnet receipts.** By design, for this challenge.
-
-## What is not done yet
-
-- [ ] Fund the Sui testnet burner with SUI + WAL
-- [ ] Run `scripts/morse-setup.ts` and set the `MORSE_*` env vars in Vercel
-- [ ] Apply the `walrus_receipts` Supabase migration
-- [ ] Live end-to-end test on Arc Testnet: create, contribute, publish
-      funded receipt, release, publish released receipt, read back from
-      the Walrus aggregator
-- [ ] Deploy the `walrus-receipts` branch (needs user approval; nothing
-      here deploys itself)
-- [ ] Submit the challenge form with the live demo links before
-      Dec 10, 2026 15:00 WAT
+  Walrus upload; the client waits up to 120 seconds for it. A client
+  timeout followed by a retry is safe: the (purchaseId, event) check
+  returns the existing receipt. The one gap is a publish that succeeds
+  on Walrus but fails before the Supabase save (for example a DB
+  outage): the retry then publishes a second Walrus entry. The database
+  record stays canonical, and the deterministic `receiptId` lets anyone
+  dedupe.
+- **Single server publisher per network.** The returned Morse entryId
+  comes from a pre-flight simulation; it is reliable for one publisher,
+  which is the server key. Concurrent publishers could shift it; we
+  confirm by reading the entry back before returning.
+- **No public publisher fallback on mainnet.** Testnet publishing falls
+  back to Mysten's public testnet publisher when direct upload fails.
+  Mainnet has no equivalent, so a direct-upload failure is reported and
+  the publish can be retried.
+- **Storage epochs.** Receipts are stored for `MORSE_WALRUS_EPOCHS` /
+  `MORSE_MAINNET_WALRUS_EPOCHS` epochs (default 3). Longer retention
+  costs more WAL and can be raised per network.

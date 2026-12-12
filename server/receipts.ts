@@ -1,4 +1,4 @@
-// Walrus receipts for shared purchases — Arc Testnet only.
+// Walrus receipts for shared purchases — Arc Testnet and Arc Mainnet.
 //
 // Flow, in order, and every step is checked before the next one runs:
 //   1. The caller is signed in (Privy JWT, same as every other JANUS API
@@ -18,21 +18,46 @@
 //      the source of truth; server memory is never used as storage, because
 //      a later request can land on a different serverless instance.
 //
-// Testnet only: chain 5042002, JanusPurchase
-// 0xbcae6c22c0c3c2509f920613a4900065bfe00442, Arc USDC
-// 0x3600000000000000000000000000000000000000. Mainnet purchases are
-// rejected here; this add-on is for the Arc + Walrus Challenge demo.
+// Two supported (chain, contract) pairs, everything else is rejected:
+//   Arc Testnet 5042002, JanusPurchase 0xbcae6c22c0c3c2509f920613a4900065bfe00442
+//   Arc Mainnet 5042,    JanusPurchase 0x0523d830dd2c8767678f35b774ce2decf4faf2a5
+// Arc USDC is 0x3600000000000000000000000000000000000000 on both. A
+// testnet purchase publishes to Walrus Testnet through the testnet Morse
+// publication; a mainnet purchase publishes to Walrus Mainnet through the
+// mainnet publication. The pair check is what keeps the two apart: a
+// mainnet chainId with the testnet contract (or the reverse) is rejected.
 
 import { createHash } from 'node:crypto'
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { formatUnits } from 'viem'
 import { ApiError, type Store } from './core.js'
-import type { MorsePublisher } from './morse.js'
+import type { MorseNetwork, MorsePublisher } from './morse.js'
 import type { ProductPurchase, ProductStore } from './products.js'
 
 export const ARC_TESTNET_ID = 5042002
 export const ARC_TESTNET_PURCHASE = '0xbcae6c22c0c3c2509f920613a4900065bfe00442'
+export const ARC_MAINNET_ID = 5042
+export const ARC_MAINNET_PURCHASE = '0x0523d830dd2c8767678f35b774ce2decf4faf2a5'
 export const ARC_USDC = '0x3600000000000000000000000000000000000000'
+
+/** The JanusPurchase contract for a supported chain, or null. */
+export function purchaseContractFor(chainId: number): string | null {
+  if (chainId === ARC_TESTNET_ID) return ARC_TESTNET_PURCHASE
+  if (chainId === ARC_MAINNET_ID) return ARC_MAINNET_PURCHASE
+  return null
+}
+
+/** Morse/Walrus network that stores receipts for a supported chain. */
+export function morseNetworkFor(chainId: number): MorseNetwork | null {
+  if (chainId === ARC_TESTNET_ID) return 'testnet'
+  if (chainId === ARC_MAINNET_ID) return 'mainnet'
+  return null
+}
+
+/** Human network name for messages, e.g. "Arc Testnet". */
+export function arcNetworkName(chainId: number): string {
+  return chainId === ARC_MAINNET_ID ? 'Arc Mainnet' : 'Arc Testnet'
+}
 
 export const RECEIPT_EVENTS = ['created', 'contributed', 'funded', 'released', 'cancelled', 'expired'] as const
 export type ReceiptEvent = (typeof RECEIPT_EVENTS)[number]
@@ -100,6 +125,8 @@ export function receiptIdFor(purchaseId: string, event: ReceiptEvent): string {
  *  apart from publishedAt. */
 export function buildReceipt(input: {
   event: ReceiptEvent
+  chainId: number
+  contract: string
   purchase: ProductPurchase
   state: PurchaseChainState
   txHashes: Record<string, string>
@@ -109,9 +136,9 @@ export function buildReceipt(input: {
     schema: 'janus-walrus-receipt/1',
     receiptId: receiptIdFor(input.purchase.onchain_id, input.event),
     app: 'januswallet',
-    network: 'arc-testnet',
-    chainId: ARC_TESTNET_ID,
-    contract: ARC_TESTNET_PURCHASE,
+    network: input.chainId === ARC_MAINNET_ID ? 'arc-mainnet' : 'arc-testnet',
+    chainId: input.chainId,
+    contract: input.contract.toLowerCase(),
     usdc: ARC_USDC,
     purchaseId: input.purchase.onchain_id,
     purchaseDbId: input.purchase.id,
@@ -234,25 +261,28 @@ export function createReceiptStore(url: string, key: string): ReceiptStore {
 
 export type ReceiptService = {
   receipts: ReceiptStore
-  morse: MorsePublisher | null
+  /** One publisher per Morse network; null when that network is unset. */
+  morse: Record<MorseNetwork, MorsePublisher | null>
   readPurchase: (chainId: number, contract: string, purchaseId: string) => Promise<PurchaseChainState>
   verifyReceiptEvent: (input: VerifyReceiptEventInput) => Promise<{ verified: boolean; eventTxHash?: string }>
 }
 
 /** Publish a receipt, or return the existing one. Throws ApiError on any
- *  failed check; never returns a receipt that was not verified on Arc
- *  testnet and read back from Walrus. */
+ *  failed check; never returns a receipt that was not verified on the
+ *  purchase's Arc chain and read back from Walrus. */
 export async function publishReceipt(
   service: ReceiptService,
   profileId: string,
   products: ProductStore,
   input: ReceiptInput,
 ): Promise<{ receipt: WalrusReceipt; created: boolean }> {
-  if (input.chainId !== ARC_TESTNET_ID) {
-    throw new ApiError(400, 'Walrus receipts are only available for Arc Testnet purchases.')
+  const expectedContract = purchaseContractFor(input.chainId)
+  const morseNetwork = morseNetworkFor(input.chainId)
+  if (!expectedContract || !morseNetwork) {
+    throw new ApiError(400, 'Walrus receipts are only available for Arc Testnet and Arc Mainnet purchases.')
   }
-  if (!ADDRESS.test(input.contract) || input.contract.toLowerCase() !== ARC_TESTNET_PURCHASE) {
-    throw new ApiError(400, 'This purchase is not the Arc Testnet JanusPurchase contract.')
+  if (!ADDRESS.test(input.contract) || input.contract.toLowerCase() !== expectedContract) {
+    throw new ApiError(400, 'This purchase is not the ' + arcNetworkName(input.chainId) + ' JanusPurchase contract.')
   }
   if (!HASH.test(input.purchaseId) || !HASH.test(input.hash)) {
     throw new ApiError(400, 'Purchase transaction details are invalid.')
@@ -263,15 +293,18 @@ export async function publishReceipt(
   }
   const purchaseId = input.purchaseId.toLowerCase()
   const purchase = await products.purchaseByOnchain(input.chainId, input.contract, purchaseId)
-  if (!purchase) throw new ApiError(404, 'Purchase not found. Create it on Arc Testnet first.')
+  if (!purchase) throw new ApiError(404, 'Purchase not found. Create it on ' + arcNetworkName(input.chainId) + ' first.')
   const mine = await products.purchasesFor(profileId)
   if (purchase.organizer_id !== profileId && !mine.some(item => item.purchase.id === purchase.id)) {
     throw new ApiError(403, 'Only the organizer or an invited participant can publish a receipt for this purchase.')
   }
   const existing = await service.receipts.find(purchaseId, input.event)
   if (existing) return { receipt: existing, created: false }
-  if (!service.morse) {
-    throw new ApiError(503, 'Walrus receipts are not configured yet. Set MORSE_PRIVATE_KEY, MORSE_PUBLICATION_ID and MORSE_PUBLISHER_CAP_ID as server environment variables.')
+  const morse = service.morse[morseNetwork]
+  if (!morse) {
+    const prefix = morseNetwork === 'mainnet' ? 'MORSE_MAINNET_' : 'MORSE_'
+    throw new ApiError(503, 'Walrus receipts are not configured for ' + arcNetworkName(input.chainId) + ' yet. Set ' +
+      prefix + 'PRIVATE_KEY, ' + prefix + 'PUBLICATION_ID and ' + prefix + 'PUBLISHER_CAP_ID as server environment variables.')
   }
   const state = await service.readPurchase(input.chainId, input.contract, purchaseId)
   if (state.usdcToken.toLowerCase() !== ARC_USDC) {
@@ -289,7 +322,7 @@ export async function publishReceipt(
     creationTxHash: purchase.creation_tx_hash,
   })
   if (!verified.verified) {
-    throw new ApiError(400, 'The transaction does not contain this confirmed purchase event on Arc Testnet.')
+    throw new ApiError(400, 'The transaction does not contain this confirmed purchase event on ' + arcNetworkName(input.chainId) + '.')
   }
   // For 'contributed' / 'funded' the recorded tx is the real contribution
   // tx found in the chain logs, not the client-supplied (last) tx hash.
@@ -298,13 +331,15 @@ export async function publishReceipt(
   if (purchase.creation_tx_hash) txHashes.create = purchase.creation_tx_hash.toLowerCase()
   const receiptJson = buildReceipt({
     event: input.event,
+    chainId: input.chainId,
+    contract: input.contract,
     purchase,
     state,
     txHashes,
     publishedAt: new Date().toISOString(),
   })
   const entryName = 'receipt-' + purchaseId.slice(2) + '-' + input.event
-  const published = await service.morse.publish(entryName, new TextEncoder().encode(JSON.stringify(receiptJson)))
+  const published = await morse.publish(entryName, new TextEncoder().encode(JSON.stringify(receiptJson)))
   return {
     receipt: await service.receipts.save({
       purchase_id: purchaseId,
@@ -376,8 +411,14 @@ export async function handleReceipts(
     if (req.method === 'GET') {
       const purchaseId = requestUrl.searchParams.get('purchaseId')
       if (!purchaseId || !HASH.test(purchaseId)) throw new ApiError(400, 'Purchase ID is invalid.')
+      // chainId picks the (chain, contract) pair to look the purchase up
+      // under. Absent means Arc Testnet, the original behaviour.
+      const chainIdRaw = requestUrl.searchParams.get('chainId')
+      const chainId = chainIdRaw === null ? ARC_TESTNET_ID : Number(chainIdRaw)
+      const contract = purchaseContractFor(chainId)
+      if (!contract) throw new ApiError(400, 'Chain is not supported for Walrus receipts.')
       const purchase = await deps.products.purchaseByOnchain(
-        ARC_TESTNET_ID, ARC_TESTNET_PURCHASE, purchaseId.toLowerCase(),
+        chainId, contract, purchaseId.toLowerCase(),
       )
       if (!purchase) throw new ApiError(404, 'Purchase not found.')
       const mine = await deps.products.purchasesFor(profile.id)
